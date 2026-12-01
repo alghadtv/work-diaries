@@ -124,7 +124,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.0.0';
+const APP_V='1.1.0';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -159,6 +159,7 @@ function defCfg(){
  for(const k in REAL_BASE)c.base[k]={order:REAL_BASE[k].slice(),date:'2026-11-24',at:BASE_AT};
  return c}
 function realState(){const trips={};REAL.forEach(([type,date,gov,p,t,nq],i)=>{const id='r'+(i+1);trips[id]={id,type,date,ret:'',gov,p,t,note:date==='2026-11-25'?'بتصريح خاص':'',nq:!!nq,created:new Date(Date.parse('2026-11-24T12:00:00.000Z')+i*1000).toISOString(),imp:true}});return{cfg:defCfg(),trips,logs:{},dv:DV}}
+function ensureOQ(){if(!S.cfg||(SYNC.on&&SYNC.ro))return false;const t=S.cfg.people.t;if(t.some(x=>/محسن/.test(x.n)))return false;t.push({id:'t5',n:'محسن عبد العاطي',oq:true});return true}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.cfg)S=o}catch(e){}S.logs=S.logs||{}}
 function rawSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){rawSave();if(SYNC.on)schedulePush()}
@@ -171,7 +172,7 @@ function queue(g,ty,ex){
  for(const t of live()){if(t.id===ex||t.nq||t.type!==ty||t.date<b.date||t.created<=b.at)continue;
   const k=t.date+'|'+t.created;for(const id of t[g]||[])if(!last[id]||k>last[id])last[id]=k}
  const bi=id=>{const i=b.order.indexOf(id);return i<0?999:i};
- return S.cfg.people[g].filter(x=>!x.off).sort((a,c)=>{const la=last[a.id]||'',lc=last[c.id]||'';return la!==lc?(la<lc?-1:1):bi(a.id)-bi(c.id)})}
+ return S.cfg.people[g].filter(x=>!x.off&&!x.oq).sort((a,c)=>{const la=last[a.id]||'',lc=last[c.id]||'';return la!==lc?(la<lc?-1:1):bi(a.id)-bi(c.id)})}
 function lastTrip(g,ty,id){let d='';for(const t of live())if(t.type===ty&&(t[g]||[]).includes(id)&&t.date>d)d=t.date;return d}
 
 /* ===== الواجهة ===== */
@@ -238,8 +239,8 @@ function vSettings(){
  ${QE.o.map((id,i)=>`<div class="qrow"><b>${num(i+1)}</b><span>${esc(pName(g,id))}</span><button data-mv="${i}:-1" aria-label="أعلى" ${i?'':'disabled'}>▲</button><button data-mv="${i}:1" aria-label="أسفل" ${i<QE.o.length-1?'':'disabled'}>▼</button></div>`).join('')}
  <div class="acts"><button class="btn p" id="qsv">حفظ الترتيب</button></div></div>
  ${vLog()}
- ${GROUPS.map(([gg,gp,gn])=>`<div class="card"><h4>${gp}</h4>${S.cfg.people[gg].map(p=>`<div class="qrow"><span><input type="text" value="${esc(p.n)}" data-rn="${gg}:${esc(p.id)}" aria-label="الاسم"></span><button data-off="${gg}:${esc(p.id)}" style="min-width:76px">${p.off?'تفعيل':'إيقاف'}</button></div>`).join('')}
- <div class="qrow"><span><input type="text" id="add-${gg}" placeholder="إضافة ${gn} جديد"></span><button data-add="${gg}" style="min-width:76px">إضافة</button></div><p class="note">الموقوف لا يدخل الدور، ويبقى أرشيفه محفوظًا.</p></div>`).join('')}
+ ${GROUPS.map(([gg,gp,gn])=>`<div class="card"><h4>${gp}</h4>${S.cfg.people[gg].map(p=>`<div class="qrow"><span><input type="text" value="${esc(p.n)}" data-rn="${gg}:${esc(p.id)}" aria-label="الاسم"></span><button data-oq="${gg}:${esc(p.id)}" style="min-width:76px;font-size:13px">${p.oq?'خارج الدور':'في الدور'}</button><button data-off="${gg}:${esc(p.id)}" style="min-width:64px">${p.off?'تفعيل':'إيقاف'}</button></div>`).join('')}
+ <div class="qrow"><span><input type="text" id="add-${gg}" placeholder="إضافة ${gn} جديد"></span><button data-add="${gg}" style="min-width:76px">إضافة</button></div><p class="note">«خارج الدور»: يظهر في التسجيل ويسافر حسب طبيعة المهمة، ولا يدخل ترتيب الدور. الموقوف لا يظهر إطلاقًا، ويبقى أرشيفه محفوظًا.</p></div>`).join('')}
  <div class="card"><h4>الحساب</h4>${acc}</div><p class="note" style="text-align:center">الإصدار ${APP_V}</p>`}
 
 function vLog(){
@@ -314,7 +315,7 @@ function preselect(){F.p=new Set();F.t=new Set();F.why='';F.whyTxt='';const why=
 function drawForm(){
  const r=ro(),govs=placesFor(F.type);
  const grp=g=>{const q=queue(g,F.type,F.id);const sel=q.filter(x=>F[g].has(x.id));let skip=[];if(sel.length){const lastI=q.indexOf(sel[sel.length-1]);skip=q.slice(0,lastI).filter(x=>!F[g].has(x.id))}
-  return`<div class="fld"><label>${GP[g]} <span style="font-size:12px">(بترتيب الدور، اختر واحدًا أو أكثر${g==='t'?' أو لا أحد':''})</span></label><div class="seg">${q.map((x,i)=>`<button class="chip ${F[g].has(x.id)?'on':''} ${i===0?'turn':''}" data-pk="${g}:${esc(x.id)}" ${r?'disabled':''}>${esc(x.n)}${i===0?'<small>الدور</small>':''}${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}</div>
+  return`<div class="fld"><label>${GP[g]} <span style="font-size:12px">(بترتيب الدور، اختر واحدًا أو أكثر${g==='t'?' أو لا أحد':''})</span></label><div class="seg">${q.map((x,i)=>`<button class="chip ${F[g].has(x.id)?'on':''} ${i===0?'turn':''}" data-pk="${g}:${esc(x.id)}" ${r?'disabled':''}>${esc(x.n)}${i===0?'<small>الدور</small>':''}${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}${S.cfg.people[g].filter(x=>x.oq&&!x.off).map(x=>`<button class="chip ${F[g].has(x.id)?'on':''}" data-pk="${g}:${esc(x.id)}" ${r?'disabled':''}>${esc(x.n)}<small>خارج الدور</small>${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}</div>
   </div>`};
  const sk=skipsOf(),skN=[...sk.p.map(id=>pName('p',id)),...sk.t.map(id=>pName('t',id))];
  const skBox=skN.length?`<div class="warn"><div>تجاوز الدور: <b>${skN.map(esc).join('، ')}</b> — ${skN.length>1?'يحتفظون':'يحتفظ'} بالدور للمرة القادمة.</div><div style="margin:8px 0 6px">سبب التجاوز:</div><div class="seg">${WHY.map(w=>`<button class="chip ${F.why===w?'on':''}" data-why="${w}">${w}</button>`).join('')}</div>${F.why?`<input type="text" id="fwt" value="${esc(F.whyTxt||'')}" placeholder="${F.why==='سبب آخر'?'اكتب السبب':'تفاصيل (اختياري)'}" style="margin-top:8px">`:''}</div>`
@@ -361,6 +362,7 @@ document.addEventListener('click',e=>{
  if(d.why&&F){F.why=F.why===d.why?'':d.why;drawForm();return}
  if(d.pk&&F){const[g,id]=d.pk.split(':');F[g].has(id)?F[g].delete(id):F[g].add(id);drawForm();return}
  if(d.mv){const[i,s]=d.mv.split(':').map(Number);const o=QE.o;[o[i],o[i+s]]=[o[i+s],o[i]];render();return}
+ if(d.oq){const[g,id]=d.oq.split(':');const p=S.cfg.people[g].find(x=>x.id===id);p.oq=!p.oq;if(!p.oq)for(const[ty]of TYPES){const bb=S.cfg.base[g+'-'+ty];if(bb&&!bb.order.includes(id))bb.order.push(id)}QE=null;save();render();toast(p.oq?'أصبح خارج الدور':'دخل الدور في آخره');return}
  if(d.off){const[g,id]=d.off.split(':');const p=S.cfg.people[g].find(x=>x.id===id);p.off=!p.off;QE=null;save();render();return}
  if(d.add){const g=d.add,inp=$('add-'+g),n=inp.value.trim();if(!n)return;const id=g+uid();S.cfg.people[g].push({id,n});for(const[ty]of TYPES){const bb=S.cfg.base[g+'-'+ty];if(bb)bb.order.push(id)}QE=null;save();render();toast('تمت الإضافة في آخر الدور');return}
  switch(b.id){
@@ -393,7 +395,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  else if(d.rn){const[g,id]=d.rn.split(':'),n=t.value.trim();if(n){S.cfg.people[g].find(x=>x.id===id).n=n;save();toast('تم تعديل الاسم')}}});
 document.addEventListener('input',e=>{if(F&&e.target.id==='fn')F.note=e.target.value;if(F&&e.target.id==='fwt')F.whyTxt=e.target.value;if(F&&e.target.id==='fg')F.gov=e.target.value.trim()});
 $('sh').addEventListener('click',e=>{if(e.target.id==='sh')closeSh()});
-function route(){const h=location.hash.slice(1);tab=['roster','archive','settings'].includes(h)?h:'roster';if(F)closeSh();render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);tab=['roster','archive','settings'].includes(h)?h:'roster';closeSh();render();scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 /* ===== المزامنة مع Supabase (نفس جدول kv ونفس حسابات يوميات التشغيل، مفاتيح تبدأ بـ tr:) ===== */
@@ -428,6 +430,7 @@ async function pull(full){if(!SYNC.on||!SESS)return false;
    if(k==='tr:cfg')S.cfg=w.value;else if(k.startsWith('tr:t:'))S.trips[k.slice(5)]=w.value;else if(k.startsWith('tr:log:'))(S.logs=S.logs||{})[k.slice(7)]=w.value;else continue;
    SNAP[k]=sv;ch=true}
   if(ch){rawSave();QE=null;rerender()}
+  if(full&&ensureOQ()){save();rerender()}
   if(SYNC.stat!=='pend')setStat('ok');return true}catch(e){setStat('err');return false}}
 async function loadProfile(){try{const r=await api('/rest/v1/profiles?id=eq.'+SESS.uid+'&select=role,name');if(r.ok){const p=(await r.json())[0]||{};SYNC.role=p.role||'viewer';SYNC.name=p.name||'';try{localStorage.setItem('mm_role',JSON.stringify([SYNC.role,SYNC.name]))}catch(e){}return}}catch(e){}
  try{const c=JSON.parse(localStorage.getItem('mm_role'));if(c){SYNC.role=c[0];SYNC.name=c[1]}}catch(e){}}
@@ -439,6 +442,7 @@ async function afterLogin(){
  await loadProfile();SYNC.ro=!(SYNC.role==='owner'||SYNC.role==='editor');
  setStat('pend');const ok=await pull(true);pullDY(!DY.cfg);
  if(!S.cfg){if(!ok){showLogin('تعذر تحميل البيانات، تأكد من الاتصال وحاول مرة أخرى');return}S=realState();rawSave()}
+ if(ensureOQ())rawSave();
  if(!SYNC.ro)schedulePush();else setStat('ok');
  setInterval(()=>{pull(false);pullDY(false)},20000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull(false);push()}});
@@ -466,8 +470,8 @@ if(LIVE){
  if(S.cfg)route();
  if(SESS){hideLogin();afterLogin()}else showLogin();
 }else{
- localDY();if(COMBO)$('demo').textContent='نسخة تجريبية مشتركة مع اليوميات: الإجازات والراحات تُقرأ من جدول اليوميات في هذه النسخة. كل البيانات على هذا الجهاز فقط.';
- if(!S.cfg||S.dv!==DV)S=realState();rawSave();$('demo').hidden=false;setStat('idle');route();
+ localDY();if(S.cfg&&ensureOQ())rawSave();if(COMBO)$('demo').textContent='نسخة تجريبية مشتركة مع اليوميات: الإجازات والراحات تُقرأ من جدول اليوميات في هذه النسخة. كل البيانات على هذا الجهاز فقط.';
+ if(!S.cfg||S.dv!==DV)S=realState();ensureOQ();rawSave();$('demo').hidden=false;setStat('idle');route();
 }
 }
 </script>

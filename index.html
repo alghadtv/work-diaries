@@ -278,7 +278,7 @@ function sum(){
  let h=`<h2>ملخص شهر ${MN[mo-1]} ${S.y}</h2><div class="sc"><table><tr><th>الموظف</th><th>كاميرا</th><th>ص</th><th>م</th><th>مبيت</th><th>سنوية</th><th>طارئة</th><th>مرضية</th><th>بدل</th><th>مهمة داخلية</th><th>مهمة خارجية</th></tr>`;
  S.staff.forEach(n=>{const v=o[n];h+=`<tr><td>${esc(n)}</td><td>${v.cam}</td><td>${v.sm}</td><td>${v.se}</td><td>${v.sn}</td><td>${v.a}</td><td>${v.e}</td><td>${v.s}</td><td>${v.c}</td><td>${v.mi}</td><td class="${v.m?'bad':''}">${v.m}</td></tr>`});
  h+=`</table></div><h2 style="margin-top:16px">رصيد الإجازات للسنة</h2><div class="sc"><table><tr><th>الموظف</th><th>سنوية: مستخدم</th><th>المتبقي</th><th>طارئة: مستخدم</th><th>المتبقي</th><th>بدل مستحق (استدعاء + شيفتين متتاليين)</th><th>بدل مستخدم</th><th>بدل متبقي</th></tr>`;
- S.staff.forEach(n=>{const a=alA(n)-y[n].a,e=S.allow.e-y[n].e;h+=`<tr><td>${esc(n)}</td><td>${y[n].a}</td><td class="${a<0?'bad':''}">${a}</td><td>${y[n].e}</td><td class="${e<0?'bad':''}">${e}</td><td>${y[n].cl}</td><td>${y[n].c}</td><td class="${y[n].cl-y[n].c>0?'bad':''}">${y[n].cl-y[n].c}</td></tr>`});
+ S.staff.forEach(n=>{const a=alA(n)-y[n].a,e=S.allow.e-y[n].e;h+=`<tr><td>${esc(n)}</td><td>${y[n].a}</td><td class="${a<0?'bad':''}">${a}</td><td>${y[n].e}</td><td class="${e<0?'bad':''}">${e}</td><td>${y[n].cl}</td><td>${y[n].c}</td><td class="${y[n].cl-y[n].c<0?'bad':''}">${y[n].cl-y[n].c}</td></tr>`});
  h+=`</table></div><div class="bar" style="margin-top:12px"><button class="btn" onclick="showTxt('نص الواتساب',waTxt(mo),'sum()')">نص واتساب</button><button class="btn" onclick="accView()">كشف المحاسبة</button><button class="btn" onclick="empPick()">ملخص موظف</button><button class="btn" onclick="showTxt('تقرير المشاكل',probTxt(mo),'sum()')">تقرير المشاكل</button><button class="btn" onclick="wordCopy(sumTables(mo),'sum()')">نسخ جدول Word</button><button class="btn" onclick="sumWord()">Word</button><button class="btn" onclick="sumPrint()">PDF</button></div><div class="bar"><button class="btn p" onclick="closeSh()">إغلاق</button></div>`;
  $('pn').innerHTML=h;$('sh').classList.add('on');
 }
@@ -655,7 +655,7 @@ async function wordX(){
  const blob=await z.generateAsync({type:'blob'});
  try{await dl.save({filename:`shifts-${S.y}-${mo}.docx`,data:blob});toast('تم تجهيز ملف Word')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ الملف: '+((e&&(e.code||e.message))||e))}
 }
-const APPV='1.5.0';
+const APPV='1.5.1';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

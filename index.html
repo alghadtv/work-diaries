@@ -119,7 +119,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const blank=()=>({rm:[],re:[],cam1:[],cam2:[],cam3:[],cam4:[],cam5:[],sm:[],se:[],sn:[],inv1:[],inv2:[],perm:[],sb:[],lv:{},rc:{},cl:[],gv:{},ct:{},lr:{},ot:{},mi:{cam1:[],cam2:[],cam3:[],cam4:[],cam5:[]},gi:{},mc:{cam1:[],cam2:[],cam3:[],cam4:[],cam5:[]},note:''});
 const key=m=>S.y+'-'+m;
 const dim=m=>new Date(S.y,m,0).getDate();
-const dgY=(y,m,d)=>{const o=Object.assign(blank(),(S.data[y+'-'+m]||{})[d]||{});SL.forEach(s=>{const v=o[s.k];if(!Array.isArray(v))o[s.k]=v?[v]:[]});o.rc=o.rc||{};['mi','mc'].forEach(q=>{o[q]=Object.assign(Object.fromEntries(CAMS.map(c=>[c,[]])),o[q]||{})});{const wd=new Date(y,m-1,d).getDay();let lv=null;Object.entries(o.lv||{}).forEach(([n,t])=>{if(o.lr&&o.lr[n]&&t!=='c'&&wkOff(n,wd)){if(!lv){lv={...o.lv};o.lr={...o.lr}}delete lv[n];delete o.lr[n]}});if(lv)o.lv=lv}if(Object.values(o.lv||{}).includes('m'))o.lv=Object.fromEntries(Object.entries(o.lv).filter(([q,t])=>t!=='m'));return o};
+const dgY=(y,m,d)=>{const o=Object.assign(blank(),(S.data[y+'-'+m]||{})[d]||{});SL.forEach(s=>{const v=o[s.k];if(!Array.isArray(v))o[s.k]=v?[v]:[]});o.rc=o.rc||{};['mi','mc'].forEach(q=>{o[q]=Object.assign(Object.fromEntries(CAMS.map(c=>[c,[]])),o[q]||{})});{const wd=new Date(y,m-1,d).getDay();let lv=null;Object.entries(o.lv||{}).forEach(([n,t])=>{if(o.lr&&o.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(y,m,d))){if(!lv){lv={...o.lv};o.lr={...o.lr}}delete lv[n];delete o.lr[n]}});if(lv)o.lv=lv}if(Object.values(o.lv||{}).includes('m'))o.lv=Object.fromEntries(Object.entries(o.lv).filter(([q,t])=>t!=='m'));return o};
 const dg=(m,d)=>dgY(S.y,m,d);
 const nxt=(m,d)=>{const t=new Date(S.y,m-1,d+1);return dgY(t.getFullYear(),t.getMonth()+1,t.getDate())};
 function dsY(y,m,d,x){const k=y+'-'+m;S.data[k]=S.data[k]||{};S.data[k][d]=x;save()}
@@ -161,7 +161,7 @@ function openM(m){
   const x=dg(m,d),dt=new Date(S.y,m-1,d),c=conf(x,nxt(m,d),dt.getDay());
   const tod=dt.toDateString()===t.toDateString();
   const row=(k,l,v,h)=>`<div class="r"><label>${l}</label><button class="${v?'f':''}" onclick="pickF(${d},'${k}')">${v?(h||esc(v)):'＋'}</button></div>`;
-  h+=`<div class="day${tod?' today':''}${x.lk?' lk':''}" id="d${d}"><div class="dh"><span>${d} · ${WD[dt.getDay()]}</span><span><small>${S.y}/${m}/${d}</small> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="copySh(${d})">نسخ</button> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="dayExp(${d})">تصدير</button></span></div>
+  h+=`<div class="day${tod?' today':''}${x.lk?' lk':''}" id="d${d}"><div class="dh"><span>${d} · ${WD[dt.getDay()]}${isHol(S.y,m,d)?` <b style="color:#e08a00;font-size:13px">🇪🇬 ${esc(holName(S.y,m,d))}</b>`:''}</span><span><small>${S.y}/${m}/${d}</small> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="copySh(${d})">نسخ</button> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="dayExp(${d})">تصدير</button></span></div>
   <div class="r" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;padding:4px 12px;border-top:0"><button class="kb" style="flex:none;min-height:0;border:1px solid ${x.lk?'var(--pri)':'var(--line)'};border-style:solid;background:${x.lk?'var(--pri)':'none'};color:${x.lk?'var(--onp)':'var(--ink)'};border-radius:8px;padding:4px 14px;font-size:13px;font-weight:700" onclick="lockDay(${d})">${x.lk?'🔒 مقفل — اضغط للفتح':'🔓 مفتوح — اضغط للقفل'}</button>${x.lk&&!(window.SYNC&&SYNC.on&&SYNC.ro)?`<button class="kb" style="flex:none;min-height:0;border:1px solid var(--pri);border-style:solid;background:none;color:var(--pri);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700" onclick="ntSend(${d})">🔔 إشعار الزملاء</button>`:''}<button class="kb" style="flex:none;min-height:0;border:1px solid var(--line);border-style:solid;border-radius:8px;padding:4px 12px;font-size:13px;color:var(--bad)" onclick="dayReset(${d})">إعادة تعيين اليوم</button></div><div class="r" style="background:var(--chip);font-weight:700">الموظفون</div>${[['m','صباحي',x.rm],['e','مسائي',x.re],['o','إجازة أسبوعية',S.staff.filter(n=>x.lv[n]!=='m'&&!x.rm.includes(n)&&!x.re.includes(n))]].map(([k,l,a])=>`<div class="r"><label>${l}</label><button class="${a.length?'f':''}" onclick="dayStaff(${d},'${k}')">${a.length?a.map(n=>`<span class="nm ${k==='x'?'mx':k==='o'?'of':''}${x.cl.includes(n)?' cl':''}${k!=='o'&&prevSn(m,d).includes(n)?' nt':''}${(k==='m'||k==='e')&&useN(x,n)?' u'+Math.min(2,useN(x,n)):''}">${esc(n)}${k==='o'&&x.lv[n]?' ('+LT[x.lv[n]]+')':''}${x.cl.includes(n)?' ⚡':''}</span>`).join(''):'＋'}</button></div>`).join('')}
   ${SL.filter(s=>!OT.includes(s.k)&&(!XC.includes(s.k)||camU(x,s.k))).map(s=>{const ms=CAMS.includes(s.k)?x.mc[s.k]:[],mi=CAMS.includes(s.k)?x.mi[s.k]:[];const h=x[s.k].map(n=>esc(n)).join('، ')+(ms.length&&x[s.k].length?'، ':'')+ms.map(n=>`<span class="bad">${esc(n)} (${esc(x.gv[n]||'مهمة خارجية')})</span>`).join('، ')+(mi.length&&(x[s.k].length||ms.length)?'، ':'')+mi.map(n=>`<span style="color:#2e9e4f;font-weight:700">${esc(n)} (${esc(x.gi[n]?'مهمة داخلية: '+x.gi[n]:'مهمة داخلية')})</span>`).join('، ');const ct=CAMS.includes(s.k)?x.ct[s.k]:null;return (s.k==='sm'?addCamRow(d,x):'')+row(s.k,s.l+(ct&&(ct.f||ct.t)?'<br><small>من '+tp8(ct)[0]+' إلى '+tp8(ct)[1]+'</small>':''),(x[s.k].length+ms.length+mi.length)?'x':'',h)}).join('')}${row('oth','مهام أخرى',OT.some(k=>x[k].length)?'x':'',S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>`<div>${esc(n)}: ${OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join(' + ')}</div>`).join(''))}
   ${row('lv','نوع الإجازة',Object.entries(x.lv).filter(([n,t])=>t!=='m').length+Object.keys(x.rc).length?'x':'',[...Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>`<span>${esc(n)} (${LT[t]}${x.lr[n]?' '+(x.lr[n].nd-rcCount(n,x.lr[n]))+' يوم':''})</span>`),...Object.entries(x.rc).map(([n,t])=>`<span style="color:#e08a00;font-weight:700">${esc(n)} (⚡ استدعاء من إجازة ${LT[t]||''} — لا يُخصم)</span>`)].join('، '))}
@@ -192,7 +192,7 @@ function pickF(d,k){
    if(add.length||rem.length){y.cl=[...y.cl.filter(n=>!rem.includes(n)),...add.filter(n=>!y.cl.includes(n))];y.re=[...y.re.filter(n=>!rem.includes(n)),...add.filter(n=>!y.re.includes(n)&&!y.rm.includes(n))];dsY(Y,M,D,y)}refresh()}}
  if(SL.some(s=>s.k===k))SH.useCnt=n=>useN(x,n,k)+(SH.sel.includes(n)?1:0)+((SH.ms||[]).includes(n)?1:0)+((SH.mi||[]).includes(n)?1:0);
  if(SL.some(s=>s.k===k)&&k!=='sn'){const pv=prevSn(mo,d);if(pv.length){SH.off=n=>pv.includes(n);SH.offL='عمل مبيت'}}
- if(k==='rm'||k==='re'){const wd=new Date(S.y,mo-1,d).getDay(),t=S.tpl&&S.tpl[wd];SH.cl=[...x.cl];if(t&&t.m.length+t.e.length){SH.off=n=>!t.m.includes(n)&&!t.e.includes(n);SH.note='أسماء الإجازة الأسبوعية تظهر بخط متقطع، واختيار أحدهم استدعاء طارئ يستحق عنه بدل راحة'}SH.done=(s,ms,cl)=>{x[k]=s;x.cl=(cl||[]).filter(n=>s.includes(n)||(k==='rm'?x.re:x.rm).includes(n));ds(mo,d,x);refresh()}}
+ if(k==='rm'||k==='re'){const wd=new Date(S.y,mo-1,d).getDay(),t=S.tpl&&S.tpl[wd];SH.cl=[...x.cl];if(t&&t.m.length+t.e.length){SH.off=n=>!t.m.includes(n)&&!t.e.includes(n);SH.note='أسماء الإجازة الأسبوعية تظهر بخط متقطع، واختيار أحدهم استدعاء طارئ يستحق عنه بدل راحة'}if(isHol(S.y,mo,d)){SH.off=n=>true;SH.offL='إجازة رسمية';SH.note='🇪🇬 إجازة رسمية ('+holName(S.y,mo,d)+'): كل من تختاره استدعاء طارئ يستحق عنه بدل راحة'}SH.done=(s,ms,cl)=>{x[k]=s;x.cl=(cl||[]).filter(n=>s.includes(n)||(k==='rm'?x.re:x.rm).includes(n));ds(mo,d,x);refresh()}}
  shDraw();
 }
 function shDraw(){
@@ -205,6 +205,25 @@ function tg(i){const n=S.staff[i];if(SH.dis&&SH.dis(n)){if(SH.rx&&SH.rx.lv[n]&&S
  if(SH.cm){const Lk=SH.mode===1?'ms':SH.mode===2?'mi':'sel',Ok=['sel','ms','mi'].filter(q=>q!==Lk);if(SH[Lk].includes(n))SH[Lk]=SH[Lk].filter(v=>v!==n);else{SH[Lk]=[...SH[Lk],n];Ok.forEach(q=>{SH[q]=SH[q].filter(v=>v!==n)})}shDraw();return}
  if(SH.cl&&SH.off){const adding=!SH.sel.includes(n);if(adding&&SH.off(n)){SH.cl=[...SH.cl,n];toast('استدعاء طارئ — يستحق بدل راحة')}if(!adding)SH.cl=SH.cl.filter(v=>v!==n)}if(SH.multi)SH.sel=SH.sel.includes(n)?SH.sel.filter(v=>v!==n):[...SH.sel,n];else SH.sel=SH.sel[0]===n?[]:[n];if(SH.lt)SH.sel.includes(n)?SH.map[n]=SH.lt:delete SH.map[n];shDraw()}
 function shOk(){const f=SH.done,s=SH.sel,ms=SH.ms,cl=SH.cl,gv=SH.gv,tm=SH.tm,mi=SH.mi,gi=SH.gi;closeSh();f(s,ms,cl,gv,tm,mi,gi)}
+
+/* ===== الإجازات الرسمية ===== */
+const HOL0={'2027-01-07':'عيد الميلاد المجيد','2027-01-25':'عيد الشرطة وثورة 25 يناير','2027-03-09':'عيد الفطر (متوقع)','2027-03-10':'عيد الفطر (متوقع)','2027-03-11':'عيد الفطر (متوقع)','2027-04-25':'عيد تحرير سيناء','2027-05-01':'عيد العمال','2027-05-03':'شم النسيم','2027-05-15':'وقفة عرفات (متوقع)','2027-05-16':'عيد الأضحى (متوقع)','2027-05-17':'عيد الأضحى (متوقع)','2027-05-18':'عيد الأضحى (متوقع)','2027-06-06':'رأس السنة الهجرية (متوقع)','2027-06-30':'ثورة 30 يونيو','2027-07-23':'ثورة 23 يوليو','2027-08-15':'المولد النبوي (متوقع)','2027-10-06':'عيد القوات المسلحة'};
+if(!S.hol)S.hol={...HOL0};
+function hk(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function offWork(x,n,y,m,d,wd){if(!(wkOff(n,wd)||isHol(y,m,d)))return false;return x.rm.includes(n)||x.re.includes(n)||CAMS.some(k=>x[k].includes(n)||x.mc[k].includes(n)||x.mi[k].includes(n))||['sm','se'].some(k=>x[k].includes(n))||OT.some(k=>x[k].includes(n))}
+function isHol(y,m,d){return !!(S.hol&&S.hol[hk(y,m,d)])}
+function holName(y,m,d){return (S.hol&&S.hol[hk(y,m,d)])||''}
+function holSh(){S.hol=S.hol||{};const ks=Object.keys(S.hol||{}).filter(k=>k.startsWith(S.y+'-')).sort(),wdn=k=>WD[new Date(k+'T12:00').getDay()];
+ $('pn').innerHTML=`<h2>🇪🇬 الإجازات الرسمية ${S.y}</h2><p style="margin:0 0 10px;color:var(--mut);font-size:13px">في هذه الأيام يكون الجميع في إجازة، ومن يعمل يُحسب له استدعاء طارئ وبدل راحة. التواريخ المكتوب بجانبها «متوقع» تُراجع عند إعلانها رسميًا.</p>
+ ${ks.length?ks.map(k=>`<div class="r" style="padding:6px 0;flex-wrap:wrap;gap:6px"><input type="date" value="${k}" style="width:auto" onchange="holMv('${k}',this.value)"><span style="color:var(--mut);font-size:13px;min-width:4em">${wdn(k)}</span><input value="${esc(S.hol[k])}" style="flex:1;min-width:120px" onchange="holNm('${k}',this.value)"><button class="btn" style="flex:none;padding:6px 10px" onclick="holTh('${k}')">← الخميس</button><button class="btn" style="flex:none;padding:6px 10px" onclick="holDel('${k}')" aria-label="حذف">✕</button></div>`).join(''):'<p style="color:var(--mut)">لا توجد إجازات مسجلة لهذه السنة.</p>'}
+ <div class="r" style="padding:10px 0 6px;border:0;flex-wrap:wrap;gap:6px"><input type="date" id="hlD" style="width:auto"><input id="hlN" placeholder="اسم المناسبة" style="flex:1;min-width:120px"><button class="btn p" style="flex:none" onclick="holAdd()">إضافة</button></div>
+ <div class="bar"><button class="btn" onclick="closeSh();refresh()">تم</button></div>`;$('sh').classList.add('on')}
+function holSave(){S.hol={...(S.hol||{})};save();holSh()}
+function holMv(k,v){if(!v||v===k)return;if(S.hol[v]){toast('يوجد إجازة في هذا التاريخ');holSh();return}const n=S.hol[k];delete S.hol[k];S.hol[v]=n;holSave();toast('نُقلت إلى '+v)}
+function holNm(k,v){S.hol[k]=v.trim()||S.hol[k];holSave()}
+function holDel(k){delete S.hol[k];holSave();toast('حُذفت الإجازة')}
+function holTh(k){const d=new Date(k+'T12:00');let add=(4-d.getDay()+7)%7;if(!add)add=7;d.setDate(d.getDate()+add);holMv(k,d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}
+function holAdd(){S.hol=S.hol||{};const d=$('hlD').value,n=$('hlN').value.trim();if(!d||!n){toast('اختر التاريخ واكتب اسم المناسبة');return}S.hol[d]=n;holSave()}
 function recallAsk(d,n,x,then,isDs){const t=x.lv[n],r=x.lr[n],keep=SH,kd=window.DS;
  ask(n+' في إجازة '+(LT[t]||'')+(r&&r.e?' حتى '+fd(new Date(r.e+'T00:00')):'')+'.\nاستدعاء طارئ من الإجازة يوم '+d+'/'+mo+'؟ يُلغى هذا اليوم فقط من الإجازة ولا يُخصم من رصيده، وتنتهي الإجازة في موعدها.',
   [['استدعاء',()=>{const tt=x.lv[n];delete x.lv[n];delete x.lr[n];x.rc={...(x.rc||{}),[n]:tt};SH=keep;$('sh').classList.add('on');then();toast('تم الاستدعاء — اليوم لا يُخصم من الإجازة')}],['إلغاء',()=>{SH=keep;if(isDs)dsDraw();else shDraw()}]])}
@@ -251,7 +270,7 @@ function stats(m){
 }
 function yearLeave(){
  const o={};S.staff.forEach(s=>o[s]={a:0,e:0,c:0,cl:0});
- for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const z=dg(m,d),wd=new Date(S.y,m-1,d).getDay();Object.entries(z.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]!==undefined&&!(z.lr[n]&&t!=='c'&&wkOff(n,wd)))o[n][t]++});z.cl.forEach(n=>{if(o[n])o[n].cl++});dblN(m,d,z).forEach(n=>{if(o[n]&&!z.cl.includes(n))o[n].cl++})}
+ for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const z=dg(m,d),wd=new Date(S.y,m-1,d).getDay();Object.entries(z.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]!==undefined&&!(z.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(S.y,m,d))))o[n][t]++;});z.cl.forEach(n=>{if(o[n])o[n].cl++});const dbz=dblN(m,d,z);dbz.forEach(n=>{if(o[n]&&!z.cl.includes(n))o[n].cl++});S.staff.forEach(n=>{if(!z.cl.includes(n)&&!dbz.includes(n)&&offWork(z,n,S.y,m,d,wd))o[n].cl++})}
  return o;
 }
 function sum(){
@@ -310,7 +329,7 @@ function genGo(){
  const n=S.staff.length,N=dim(mo),load={},X={},ix=s=>S.staff.indexOf(s);
  S.staff.forEach(s=>load[s]=0);
  for(let d=1;d<=N;d++){if(dg(mo,d).lk){X[d]=dg(mo,d);continue}const x=dg(mo,d),av=S.staff.filter(s=>!x.lv[s]).sort((a,b)=>(ix(a)+d)%n-(ix(b)+d)%n),h=Math.ceil(av.length/2);
-  {const t=S.tpl[new Date(S.y,mo-1,d).getDay()],pm=x.rm.filter(n=>x.cl.includes(n)),pe=x.re.filter(n=>x.cl.includes(n));x.rm=[...t.m.filter(s=>!x.lv[s]),...pm.filter(n=>!t.m.includes(n))];x.re=[...t.e.filter(s=>!x.lv[s]),...pe.filter(n=>!t.e.includes(n))]}[...CAMS,'sm','se','sn'].forEach(k=>x[k]=[]);X[d]=x}
+  {const t=S.tpl[new Date(S.y,mo-1,d).getDay()],pm=x.rm.filter(n=>x.cl.includes(n)),pe=x.re.filter(n=>x.cl.includes(n)),hz=isHol(S.y,mo,d);x.rm=[...(hz?[]:t.m).filter(s=>!x.lv[s]),...pm.filter(n=>hz||!t.m.includes(n))];x.re=[...(hz?[]:t.e).filter(s=>!x.lv[s]),...pe.filter(n=>hz||!t.e.includes(n))]}[...CAMS,'sm','se','sn'].forEach(k=>x[k]=[]);X[d]=x}
  const t0=new Date(S.y,mo-1,0);let ps=dgY(t0.getFullYear(),t0.getMonth()+1,t0.getDate()).sn;
  for(let d=1;d<=N;d++){const x=X[d],nx=d<N?X[d+1]:nxt(mo,d),used=new Set();if(x.lk){ps=x.sn;continue}
   [['sn',nx.re.filter(s=>!nx.lv[s])],['se',x.re],['sm',x.rm],['cam1',x.rm],['cam2',x.rm],['cam3',x.rm]].forEach(([k,pool])=>{
@@ -350,10 +369,10 @@ function tplApplySh(){
  $('pn').innerHTML=`<h2>تطبيق الروتة الأسبوعية على شهر ${MN[mo-1]}</h2><p style="margin:0 0 10px;color:var(--mut);font-size:13px">يُحدَّث الصباحي والمسائي لكل يوم حسب يوم الأسبوع، ويُستبعد من في إجازة أو مهمة، وتبقى الاستدعاءات الطارئة وتوزيع التشغيل.</p><div class="r" style="padding:0 0 10px;border:0"><label>من يوم</label><input id="tf" type="number" min="1" max="${dim(mo)}" value="1"></div><div class="bar"><button class="btn p" onclick="tplApply()">تطبيق</button><button onclick="closeSh()">إلغاء</button></div>`;$('sh').classList.add('on')}
 function tplApply(){const N=dim(mo),f=Math.max(1,Math.min(N,+$('tf').value||1));
  for(let d=f;d<=N;d++){if(isLk(d))continue;const x=dg(mo,d),t=S.tpl[new Date(S.y,mo-1,d).getDay()],pm=x.rm.filter(n=>x.cl.includes(n)),pe=x.re.filter(n=>x.cl.includes(n));
-  x.rm=[...t.m.filter(s=>!x.lv[s]),...pm.filter(n=>!t.m.includes(n))];x.re=[...t.e.filter(s=>!x.lv[s]),...pe.filter(n=>!t.e.includes(n))];ds(mo,d,x)}
+  const hz=isHol(S.y,mo,d);x.rm=[...(hz?[]:t.m).filter(s=>!x.lv[s]),...pm.filter(n=>hz||!t.m.includes(n))];x.re=[...(hz?[]:t.e).filter(s=>!x.lv[s]),...pe.filter(n=>hz||!t.e.includes(n))];ds(mo,d,x)}
  closeSh();openM(mo);toast('تم تطبيق الروتة من يوم '+f)}
 let DS=null;
-function dayStaff(d,mode){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}const x=JSON.parse(JSON.stringify(dg(mo,d))),t=S.tpl&&S.tpl[new Date(S.y,mo-1,d).getDay()];DS={d,x,mode:mode||'m',t,hasT:!!(t&&t.m.length+t.e.length)};dsDraw()}
+function dayStaff(d,mode){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}const x=JSON.parse(JSON.stringify(dg(mo,d))),t=S.tpl&&S.tpl[new Date(S.y,mo-1,d).getDay()];DS={d,x,mode:mode||'m',t,hasT:!!(t&&t.m.length+t.e.length)};if(isHol(S.y,mo,d)){DS.t={m:[],e:[]};DS.hasT=true}dsDraw()}
 function stOf(n){const x=DS.x;return x.lv[n]==='m'?'x':x.rm.includes(n)?'m':x.re.includes(n)?'e':'o'}
 function dsDraw(){
  const x=DS.x,TX={m:'صباحي',e:'مسائي',o:'إجازة',x:'مهمة خارجية'},CL={m:'s',e:'s2',o:'wo',x:'ms'};
@@ -494,7 +513,7 @@ function leaveSh(d){
  SH={};draw();
 }
 function wkOff(n,wd){const t=S.tpl&&S.tpl[wd];return !!(t&&t.m.length+t.e.length&&!t.m.includes(n)&&!t.e.includes(n))}
-function spanOf(n,t,s,nd){if(t==='c')return nd;const d0=new Date(s+'T00:00');let k=0,c=0;while(c<nd&&k<400){const dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);if(!wkOff(n,dt.getDay()))c++;k++}return k}
+function spanOf(n,t,s,nd){if(t==='c')return nd;const d0=new Date(s+'T00:00');let k=0,c=0;while(c<nd&&k<400){const dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);if(!wkOff(n,dt.getDay())&&!isHol(dt.getFullYear(),dt.getMonth()+1,dt.getDate()))c++;k++}return k}
 function shn(n){return n.replace(/^[^/]*\/\s*/,'')}
 function mstat(m){
  const N=dim(m),o={};S.staff.forEach(n=>o[n]={cam:0,sm:0,se:0,sn:[],oth:0,roster:0,idle:0,cl:[],dbl:[],ms:{},mi:[],mip:{},lv:{a:0,e:0,s:0,c:0}});
@@ -504,8 +523,8 @@ function mstat(m){
    CAMS.forEach(k=>{if(x.mi[k].includes(n)){const pl=x.gi[n];if(pl){v.mip[pl]=v.mip[pl]||[];if(!v.mip[pl].includes(d))v.mip[pl].push(d)}}if(x.mi[k].includes(n)&&!v.mi.includes(d))v.mi.push(d);if(x[k].includes(n))v.cam++;if(x.mc[k].includes(n)){const g=x.gv[n]||'مهمة خارجية';v.ms[g]=v.ms[g]||[];if(!v.ms[g].includes(d))v.ms[g].push(d)}});
    if(x.sm.includes(n))v.sm++;if(x.se.includes(n))v.se++;if(x.sn.includes(n))v.sn.push(d);
    OT.forEach(k=>{if(x[k].includes(n))v.oth++});
-   const t=x.lv[n];if(t&&v.lv[t]!==undefined&&!(x.lr[n]&&t!=='c'&&wkOff(n,wd)))v.lv[t]++;
-   if(x.cl.includes(n))v.cl.push(d);if(db.includes(n)&&!x.cl.includes(n))v.dbl.push(d);
+   const t=x.lv[n];if(t&&v.lv[t]!==undefined&&!(x.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(S.y,m,d))))v.lv[t]++;
+   if(x.cl.includes(n)||(!db.includes(n)&&offWork(x,n,S.y,m,d,wd)))v.cl.push(d);if(db.includes(n)&&!x.cl.includes(n))v.dbl.push(d);
    if(any&&inR&&!p.includes(n)&&!x.lv[n]&&useN(x,n)===0)v.idle++})}
  return o}
 function waTxt(m){const o=mstat(m),L=['ملخص شهر '+MN[m-1]+' '+S.y+' — مكتب القاهرة','============'];
@@ -636,7 +655,7 @@ async function wordX(){
  const blob=await z.generateAsync({type:'blob'});
  try{await dl.save({filename:`shifts-${S.y}-${mo}.docx`,data:blob});toast('تم تجهيز ملف Word')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ الملف: '+((e&&(e.code||e.message))||e))}
 }
-const APPV='1.4.0';
+const APPV='1.5.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}
@@ -648,6 +667,7 @@ function setSh(){const sy=window.SYNC;let h='<h2>الإعدادات</h2>';
  if(sy&&sy.on){h+=`<div style="padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;font-size:14px;line-height:1.8"><b>${esc(sy.name||sy.user||'')}</b><br><span style="color:var(--mut)">${esc(sy.user||'')}</span><br>الصلاحية: <b>${sy.role==='owner'?'مالك':sy.role==='editor'?'محرر':'اطلاع فقط'}</b><br>المزامنة: <b id="syS">${esc(sy.label())}</b></div>`}
  h+='<div class="bar" style="flex-direction:column">';
  if(sy&&sy.on)h+='<button class="btn" onclick="SYNC.now()">مزامنة الآن</button>';
+ if(!(sy&&sy.on&&sy.ro))h+='<button class="btn" onclick="holSh()">🇪🇬 الإجازات الرسمية</button>';
  h+=`<button class="btn" onclick="ntList()">🔔 سجل الإشعارات${NTL.length?' ('+NTL.length+')':''}</button>`;
  if('Notification' in window&&Notification.permission!=='granted')h+='<button class="btn" onclick="ntPerm()">تفعيل إشعارات الموبايل</button>';
  if(sy&&sy.on&&sy.role==='owner')h+='<button class="btn" onclick="rolesView()">إدارة الصلاحيات</button>';
@@ -668,7 +688,7 @@ let SESS=null;try{SESS=JSON.parse(localStorage.getItem('yw_sess'))}catch(e){}
 const SNAP={};let pushT=null,pushing=false,again=false,PULLAT='1970-01-01T00:00:00Z',pollT=null;
 const sk=o=>Array.isArray(o)?o.map(sk):(o&&typeof o==='object')?Object.keys(o).sort().reduce((r,k)=>(r[k]=sk(o[k]),r),{}):o;
 const st=o=>JSON.stringify(sk(o));
-const cfgOf=()=>({staff:S.staff,allow:S.allow,tpl:S.tpl,v:2});
+const cfgOf=()=>({staff:S.staff,allow:S.allow,tpl:S.tpl,hol:S.hol,v:2});
 function curKeys(){const o={cfg:st(cfgOf())};Object.keys(S.data||{}).forEach(k=>{o['m:'+k]=st(S.data[k])});return o}
 function badge(){let b=$('syb');if(!b){b=document.createElement('div');b.id='syb';b.style.cssText='position:fixed;bottom:6px;left:8px;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--mut);z-index:30;pointer-events:none';document.body.appendChild(b)}return b}
 function setStat(s){SYNC.stat=s;const t=SYNC.ro&&s!=='err'?'👁 اطلاع فقط':s==='ok'?'● محفوظ':s==='pend'?'⟳ جارٍ الحفظ':s==='err'?'⚠ غير متصل':'';const b=badge();b.textContent=t;const e=$('syS');if(e)e.textContent=SYNC.label()}
@@ -691,7 +711,7 @@ async function pull(full){if(!SYNC.on||!SESS)return;
   for(const w of rows){const sv=st(w.value),k=w.key;if(w.updated_at>PULLAT)PULLAT=w.updated_at;
    if(cur[k]!==undefined&&SNAP[k]!==undefined&&cur[k]!==SNAP[k])continue; /* تعديل محلي لم يُرفع */
    if(cur[k]===sv){SNAP[k]=sv;continue}
-   if(k==='cfg'){S.staff=w.value.staff||S.staff;S.allow=w.value.allow||S.allow;S.tpl=w.value.tpl||S.tpl}
+   if(k==='cfg'){S.staff=w.value.staff||S.staff;S.allow=w.value.allow||S.allow;S.tpl=w.value.tpl||S.tpl;if(w.value.hol)S.hol=w.value.hol;else if(!S.hol)S.hol={...HOL0}}
    else if(k.startsWith('m:'))S.data[k.slice(2)]=w.value;else continue;
    SNAP[k]=sv;ch=true}
   /* ما كان متطابقًا ولم يُسجَّل في SNAP */

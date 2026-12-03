@@ -124,7 +124,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.1.0';
+const APP_V='1.2.0';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -194,7 +194,7 @@ function vRoster(){
  <p class="note">كل نوع له دوره المستقل؛ السفر الداخلي لا يغيّر دور الخارجي أو المبيت.</p>`}
 function itm(t){
  const g=(k,l)=>(t[k]||[]).length?`<div class="wh"><span>${l}:</span><b>${t[k].map(id=>esc(pName(k,id))).join('، ')}</b></div>`:'';
- return`<button class="it" data-ed="${esc(t.id)}"><div class="ih"><span class="tag" style="--c:var(--t-${t.type})">${TN[t.type]}</span><span class="gv">${esc(t.gov)}</span><span class="dt">${fmtS(t.date)}${t.type==='night'?' ← '+fmtS(t.ret):''}</span></div>${g('p','مصور')}${g('t','فني')}${t.note||t.nq||t.skip?`<div class="nt">${[t.nq?'خارج الدور':'',esc(skipText(t)),esc(t.note)].filter(Boolean).join(' · ')}</div>`:''}</button>`}
+ return`<button class="it" data-ed="${esc(t.id)}"><div class="ih"><span class="tag" style="--c:var(--t-${t.type})">${TN[t.type]}</span><span class="gv">${esc(t.gov)}</span><span class="dt">${fmtS(t.date)}${t.type==='night'?' ← '+fmtS(t.ret):''}</span></div>${g('p','مصور')}${g('t','فني')}${t.note||t.nq||t.skip||t.src?`<div class="nt">${[t.src==='d'?'📋 من اليوميات':'',t.nq?'خارج الدور':'',esc(skipText(t)),esc(t.note)].filter(Boolean).join(' · ')}</div>`:''}</button>`}
 
 /* ===== الأرشيف ===== */
 function archRows(){
@@ -253,7 +253,7 @@ let LOGN=5;
 function openForm(id){
  if(ro()&&!id)return;
  const t=id&&S.trips[id];
- F=t?{id,type:t.type,date:t.date,ret:t.ret||addD(t.date,1),gov:t.gov,note:t.note||'',nq:!!t.nq,p:new Set(t.p||[]),t:new Set(t.t||[])}
+ F=t?{id,src:t.src||'',why:t.why||'',whyTxt:t.whyTxt||'',type:t.type,date:t.date,ret:t.ret||addD(t.date,1),gov:t.gov,note:t.note||'',nq:!!t.nq,p:new Set(t.p||[]),t:new Set(t.t||[])}
   :{type:'in',date:today(),ret:addD(today(),1),gov:'العاصمة',note:'',nq:false,p:new Set(),t:new Set()};
  if(!t)preselect();
  drawForm();$('sh').classList.add('on')}
@@ -313,19 +313,20 @@ function preselect(){F.p=new Set();F.t=new Set();F.why='';F.whyTxt='';const why=
   for(const x of q){if(x===pick)break;why.push(x.n+': '+avail(g,x.id,F.date,F.type==='night'?F.ret:''))}}
  if(why.length){F.why='إجازة';F.whyTxt=why.join('، ')}}
 function drawForm(){
- const r=ro(),govs=placesFor(F.type);
+ const r=ro(),lc=r||F.src==='d',govs=placesFor(F.type);
  const grp=g=>{const q=queue(g,F.type,F.id);const sel=q.filter(x=>F[g].has(x.id));let skip=[];if(sel.length){const lastI=q.indexOf(sel[sel.length-1]);skip=q.slice(0,lastI).filter(x=>!F[g].has(x.id))}
-  return`<div class="fld"><label>${GP[g]} <span style="font-size:12px">(بترتيب الدور، اختر واحدًا أو أكثر${g==='t'?' أو لا أحد':''})</span></label><div class="seg">${q.map((x,i)=>`<button class="chip ${F[g].has(x.id)?'on':''} ${i===0?'turn':''}" data-pk="${g}:${esc(x.id)}" ${r?'disabled':''}>${esc(x.n)}${i===0?'<small>الدور</small>':''}${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}${S.cfg.people[g].filter(x=>x.oq&&!x.off).map(x=>`<button class="chip ${F[g].has(x.id)?'on':''}" data-pk="${g}:${esc(x.id)}" ${r?'disabled':''}>${esc(x.n)}<small>خارج الدور</small>${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}</div>
+  return`<div class="fld"><label>${GP[g]} <span style="font-size:12px">(بترتيب الدور، اختر واحدًا أو أكثر${g==='t'?' أو لا أحد':''})</span></label><div class="seg">${q.map((x,i)=>`<button class="chip ${F[g].has(x.id)?'on':''} ${i===0?'turn':''}" data-pk="${g}:${esc(x.id)}" ${lc?'disabled':''}>${esc(x.n)}${i===0?'<small>الدور</small>':''}${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}${S.cfg.people[g].filter(x=>x.oq&&!x.off).map(x=>`<button class="chip ${F[g].has(x.id)?'on':''}" data-pk="${g}:${esc(x.id)}" ${lc?'disabled':''}>${esc(x.n)}<small>خارج الدور</small>${(()=>{const a=avail(g,x.id,F.date,F.type==='night'?F.ret:'');return a?`<small class="av">${esc(a)}</small>`:''})()}</button>`).join('')}</div>
   </div>`};
  const sk=skipsOf(),skN=[...sk.p.map(id=>pName('p',id)),...sk.t.map(id=>pName('t',id))];
  const skBox=skN.length?`<div class="warn"><div>تجاوز الدور: <b>${skN.map(esc).join('، ')}</b> — ${skN.length>1?'يحتفظون':'يحتفظ'} بالدور للمرة القادمة.</div><div style="margin:8px 0 6px">سبب التجاوز:</div><div class="seg">${WHY.map(w=>`<button class="chip ${F.why===w?'on':''}" data-why="${w}">${w}</button>`).join('')}</div>${F.why?`<input type="text" id="fwt" value="${esc(F.whyTxt||'')}" placeholder="${F.why==='سبب آخر'?'اكتب السبب':'تفاصيل (اختياري)'}" style="margin-top:8px">`:''}</div>`
-  :(F.id&&skipText(S.trips[F.id]||{})?`<div class="warn">${esc(skipText(S.trips[F.id]))}</div>`:'');
- $('pn').innerHTML=`<h3>${F.id?(r?'تفاصيل المهمة':'تعديل المهمة'):'تسجيل مهمة'}<button class="x" id="cls" aria-label="إغلاق">×</button></h3>
- <div class="fld"><label>نوع المهمة</label><div class="seg">${TYPES.map(([k,n])=>`<button data-ty="${k}" class="${F.type===k?'on':''}" ${r?'disabled':''}>${n}<small style="display:block;font-size:11px;opacity:.75">${TS[k]}</small></button>`).join('')}</div></div>
- <div class="${F.type==='night'?'two':''}"><div class="fld"><label>تاريخ السفر</label><input type="date" id="fd" value="${F.date}" ${r?'disabled':''}></div>
- ${F.type==='night'?`<div class="fld"><label>تاريخ العودة</label><input type="date" id="fr" value="${F.ret}" ${r?'disabled':''}></div>`:''}</div>
+  :(F.id&&skipText(S.trips[F.id]||{})?`<div class="warn"><div>${esc(skipText({...S.trips[F.id],why:F.why,whyTxt:F.whyTxt}))}</div>${r?'':`<div style="margin:8px 0 6px">سبب التجاوز:</div><div class="seg">${WHY.map(w=>`<button class="chip ${F.why===w?'on':''}" data-why="${w}">${w}</button>`).join('')}</div>${F.why?`<input type="text" id="fwt" value="${esc(F.whyTxt||'')}" placeholder="${F.why==='سبب آخر'?'اكتب السبب':'تفاصيل (اختياري)'}" style="margin-top:8px">`:''}`}</div>`:'');
+ const srcNote=F.src==='d'?'<div class="warn">📋 سُجّلت تلقائيًا من اليوميات. النوع والتاريخ والمكان والأسماء تُعدَّل من اليوميات، وهنا تضيف سبب التجاوز أو ملاحظة.</div>':'';
+ $('pn').innerHTML=`<h3>${F.id?(r?'تفاصيل المهمة':'تعديل المهمة'):'تسجيل مهمة'}<button class="x" id="cls" aria-label="إغلاق">×</button></h3>${srcNote}
+ <div class="fld"><label>نوع المهمة</label><div class="seg">${TYPES.map(([k,n])=>`<button data-ty="${k}" class="${F.type===k?'on':''}" ${lc?'disabled':''}>${n}<small style="display:block;font-size:11px;opacity:.75">${TS[k]}</small></button>`).join('')}</div></div>
+ <div class="${F.type==='night'?'two':''}"><div class="fld"><label>تاريخ السفر</label><input type="date" id="fd" value="${F.date}" ${lc?'disabled':''}></div>
+ ${F.type==='night'?`<div class="fld"><label>تاريخ العودة</label><input type="date" id="fr" value="${F.ret}" ${lc?'disabled':''}></div>`:''}</div>
  ${F.type==='night'?`<p class="note" style="margin-top:-8px">عدد الأيام: <b>${F.ret>=F.date?num(days(F.date,F.ret)):'—'}</b></p>`:''}
- <div class="fld"><label>المكان</label><input type="text" id="fg" list="fgl" value="${esc(F.gov)}" placeholder="اكتب أو اختر" ${r?'disabled':''}><datalist id="fgl">${govs.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
+ <div class="fld"><label>المكان</label><input type="text" id="fg" list="fgl" value="${esc(F.gov)}" placeholder="اكتب أو اختر" ${lc?'disabled':''}><datalist id="fgl">${govs.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
  ${grp('p')}${grp('t')}${skBox}
  <label class="ck"><input type="checkbox" id="fq" ${F.nq?'checked':''} ${r?'disabled':''}><span>مهمة خارج الدور<small>لا تحرّك الدور، مثل المهام الجماعية الكبيرة</small></span></label>
  <div class="fld"><label>المهمة / ملاحظة (اختياري)</label><input type="text" id="fn" value="${esc(F.note)}" ${r?'disabled':''}></div>
@@ -340,7 +341,7 @@ function submit(){
  if(hasSk&&F.why==='سبب آخر'&&!(F.whyTxt||'').trim()){toast('اكتب سبب التجاوز');return}
  if(F.type==='night'&&!(F.ret>F.date)){toast('تاريخ العودة يجب أن يكون بعد تاريخ السفر');return}
  const old=F.id&&S.trips[F.id];
- const t={id:F.id||uid(),type:F.type,date:F.date,ret:F.type==='night'?F.ret:'',gov:F.gov,note:F.note.trim(),nq:!!F.nq,...(old?{skip:old.skip,why:old.why,whyTxt:old.whyTxt}:hasSk?{skip:sk,why:F.why,whyTxt:(F.whyTxt||'').trim()}:{}),p:[...F.p],t:[...F.t],created:old?old.created:new Date().toISOString(),upd:new Date().toISOString(),by:SYNC.user||''};
+ const t={id:F.id||uid(),type:F.type,date:F.date,ret:F.type==='night'?F.ret:'',gov:F.gov,note:F.note.trim(),nq:!!F.nq,...(old?{skip:old.skip,why:F.why||old.why||'',whyTxt:(F.whyTxt||'').trim(),...(old.src?{src:old.src}:{})}:hasSk?{skip:sk,why:F.why,whyTxt:(F.whyTxt||'').trim()}:{}),p:[...F.p],t:[...F.t],created:old?old.created:new Date().toISOString(),upd:new Date().toISOString(),by:SYNC.user||''};
  if(old&&old.type===t.type&&old.date===t.date)t.created=old.created;
  S.trips[t.id]=t;save();render();
  if(old){closeSh();toast('تم حفظ التعديل');return}
@@ -372,7 +373,7 @@ document.addEventListener('click',e=>{
   case'rcp':openCopy();break;
   case'rcp2':copy(rosterText());break;
   case'fs':submit();break;
-  case'fx':confirmBox('حذف هذه المهمة؟ سيُعاد حساب الدور تلقائيًا.',()=>{const t=S.trips[F.id];t.del=true;t.upd=new Date().toISOString();save();closeSh();render();toast('تم الحذف')});break;
+  case'fx':confirmBox(S.trips[F.id]&&S.trips[F.id].src==='d'?'حذف هذه المهمة من الدور؟ لن تُسجَّل مرة أخرى من اليوميات. (الأفضل حذفها من اليوميات نفسها)':'حذف هذه المهمة؟ سيُعاد حساب الدور تلقائيًا.',()=>{const t=S.trips[F.id];t.del=true;if(t.src==='d')t.udel=true;t.upd=new Date().toISOString();save();closeSh();render();toast('تم الحذف')});break;
   case'qsv':{const[g,ty]=QS.split('-');const before=queue(g,ty).map(x=>x.id);if(before.join()===QE.o.join()){toast('لم يتغير الترتيب');break}
    const lid=uid();(S.logs=S.logs||{})[lid]={id:lid,qk:QS,before,after:QE.o.slice(),by:SYNC.name||SYNC.user||'',at:new Date().toISOString()};
    S.cfg.base[QS]={order:QE.o.slice(),date:today(),at:new Date().toISOString()};QE=null;save();render();toast('تم حفظ ترتيب '+GP[g]+' — '+TN[ty]);break}

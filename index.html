@@ -299,12 +299,16 @@ function addS(){const v=$('ns').value.trim();if(!v||S.staff.includes(v))return;S
 function delS(i){ask('حذف '+S.staff[i]+'؟ سيبقى اسمه في الأيام المسجلة سابقاً.',[['حذف',()=>{S.staff.splice(i,1);save();staffSh()}],['إلغاء',staffSh]])}
 
 function camU(x,k){return x[k].length||x.mc[k].length||x.mi[k].length}
+const MEN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function lvShort(x,n,t,d){const r=x.lr&&x.lr[n];if(!r||!r.s)return lvTxt(x,n,t);const s0=new Date(r.s+'T00:00'),cur=new Date(S.y,mo-1,d);
+ let first=true;for(let k=0;;k++){const dt=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+k);if(dt>=cur)break;const z=dgY(dt.getFullYear(),dt.getMonth()+1,dt.getDate());if(z.lv[n]===t&&z.lr[n]&&z.lr[n].s===r.s){first=false;break}}
+ if(first)return lvTxt(x,n,t);const e=new Date((r.e||r.s)+'T00:00');return n+': '+LT[t]+' حتى '+e.getDate()+' '+MEN[e.getMonth()]}
 function rows(){
  const N=dim(mo),cc=(x,k)=>[...x[k],...x.mc[k].map(n=>n+'('+(x.gv[n]||'مهمة')+')'),...x.mi[k].map(n=>n+'(داخلية'+(x.gi[n]?' — '+x.gi[n]:'')+')')].join(' ')+tmx(x,k);
  const cs=CAMS.filter(k=>!['cam4','cam5'].includes(k)||Array.from({length:N},(_,i)=>dg(mo,i+1)).some(x=>camU(x,k)));
  const o=[['م','اليوم','التاريخ','صباحي','مسائي',...cs.map(k=>'كاميرا '+k.slice(3)),'ستوديو صباحي','ستوديو مسائي','ستوديو مبيت','الإجازات','ملاحظات','مهام أخرى']];
  for(let d=1;d<=N;d++){const x=dg(mo,d),dt=new Date(S.y,mo-1,d);
-  o.push([d,WD[dt.getDay()],`${S.y}/${mo}/${d}`,x.rm.join(' '),x.re.join(' '),...cs.map(k=>cc(x,k)),x.sm.join(' '),x.se.join(' '),x.sn.join(' '),Object.entries(x.lv).map(([n,t])=>lvTxt(x,n,t)).join(' | '),x.note,S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join('+')).join(' | ')]);}
+  o.push([d,WD[dt.getDay()],d+' '+MEN[mo-1],x.rm.join(' '),x.re.join(' '),...cs.map(k=>cc(x,k)),x.sm.join(' '),x.se.join(' '),x.sn.join(' '),Object.entries(x.lv).map(([n,t])=>lvShort(x,n,t,d)).join(' | '),x.note,S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join('+')).join(' | ')]);}
  return o;
 }
 function exp(){
@@ -655,7 +659,7 @@ async function wordX(){
  const blob=await z.generateAsync({type:'blob'});
  try{await dl.save({filename:`shifts-${S.y}-${mo}.docx`,data:blob});toast('تم تجهيز ملف Word')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ الملف: '+((e&&(e.code||e.message))||e))}
 }
-const APPV='1.5.1';
+const APPV='1.5.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

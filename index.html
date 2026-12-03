@@ -105,7 +105,7 @@ const KEY='shiftapp1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=S||{staff:['مكي','عرسان','يحيى','حسام','حاتم','بيتر','محسن','وليد','جمال','علي'],data:{},allow:{a:21,e:6},y:2026};
 const rawSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const save=()=>{if(window.SYNC&&window.SYNC.hook)window.SYNC.hook();else rawSave()};
+const save=()=>{if(window.SYNC&&window.SYNC.hook)window.SYNC.hook();else rawSave();if(typeof autoSched==='function')autoSched()};
 const D7=[['بيتر محسن حسام','حاتم جمال عرسان وليد يحيى'],['مكي عرسان يحيى حسام','حاتم بيتر محسن وليد'],['مكي بيتر محسن وليد','حاتم عرسان علي حسام'],['حاتم جمال عرسان محسن وليد','مكي بيتر علي حسام'],['جمال بيتر علي حسام','مكي يحيى'],['جمال علي','مكي عرسان يحيى'],['حاتم وليد يحيى','جمال محسن علي']];
 if(!S.tpl)S.tpl=D7.map(([m,e])=>({m:m.split(' '),e:e.split(' ')}));
 const NM={'جمال':'مصور/ جمال الشيخ','حاتم':'مصور/ حاتم عبدالسلام','بيتر':'مصور/ بيتر وديع','مكي':'مصور/ احمد مكي','عرسان':'مصور/ عرسان رزق','محسن':'فني/ محسن عبد العاطي','حسام':'فني/ حسام صلاح','وليد':'فني/ وليد سيد','يحيى':'فني/ محمد يحيى','علي':'فني/ علي عبد العزيز'};
@@ -224,6 +224,40 @@ function holNm(k,v){S.hol[k]=v.trim()||S.hol[k];holSave()}
 function holDel(k){delete S.hol[k];holSave();toast('حُذفت الإجازة')}
 function holTh(k){const d=new Date(k+'T12:00');let add=(4-d.getDay()+7)%7;if(!add)add=7;d.setDate(d.getDate()+add);holMv(k,d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}
 function holAdd(){S.hol=S.hol||{};const d=$('hlD').value,n=$('hlN').value.trim();if(!d||!n){toast('اختر التاريخ واكتب اسم المناسبة');return}S.hol[d]=n;holSave()}
+
+/* ===== التسجيل التلقائي للمهام في «دور المهمات» ===== */
+var AUTO_FROM='2026-12-01',ASt=null,ABusy=false;
+function autoSched(){const sy=window.SYNC;if(sy&&sy.on&&sy.ro)return;clearTimeout(ASt);ASt=setTimeout(autoSync,2500)}
+const nxD=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+1);return hk(d.getFullYear(),d.getMonth()+1,d.getDate())};
+const hsh=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return (h>>>0).toString(36)};
+function autoWant(cfg){const ppl={};for(const g of['p','t'])for(const x of(cfg.people[g]||[]))ppl[mmN(x.n)]={g,id:x.id};
+ const per={},add=(n,ds,k,pl)=>{const P=ppl[mmN(n)];if(!P)return;(per[n]=per[n]||{})[ds]={k,pl:String(pl||'').trim()||(k==='i'?'العاصمة':'مهمة خارجية'),P}};
+ for(const key of Object.keys(S.data||{})){const[y,m]=key.split('-').map(Number);for(const d of Object.keys(S.data[key]||{})){const ds=hk(y,m,+d);if(ds<AUTO_FROM)continue;const x=dgY(y,m,+d);
+  CAMS.forEach(k=>{x.mc[k].forEach(n=>add(n,ds,'o',x.gv[n]));x.mi[k].forEach(n=>add(n,ds,'i',x.gi[n]))})}}
+ const want={};
+ for(const n in per){const days=Object.keys(per[n]).sort();let i=0;while(i<days.length){const a=per[n][days[i]];let j=i;
+  while(j+1<days.length&&days[j+1]===nxD(days[j])&&per[n][days[j+1]].k===a.k&&per[n][days[j+1]].pl===a.pl)j++;
+  const s0=days[i],e=days[j],type=s0===e?(a.k==='i'?'in':'out'):'night',id='d-'+type+'-'+s0+'-'+hsh(a.pl+'|'+e);
+  const w=want[id]=want[id]||{id,type,date:s0,ret:type==='night'?e:'',gov:a.pl,p:[],t:[],src:'d'};if(!w[a.P.g].includes(a.P.id))w[a.P.g].push(a.P.id);i=j+1}}
+ return want}
+function autoSkip(t){const o={p:[],t:[]};for(const g of['p','t']){if(!t[g].length)continue;const q=mmQ(g,t.type),sel=q.filter(x=>t[g].includes(x.id));if(sel.length){const li=q.indexOf(sel[sel.length-1]);o[g]=q.slice(0,li).filter(x=>!t[g].includes(x.id)).map(x=>x.id)}}return o}
+async function autoSync(){if(ABusy)return;ABusy=true;try{
+ const sy=window.SYNC,live=!!(sy&&sy.on);let cfg=null,trips={};
+ if(live){if(sy.ro||!SESS)return;const r=await api('/rest/v1/kv?select=key,value&key=like.tr:*');if(!r.ok)return;for(const w of await r.json()){if(w.key==='tr:cfg')cfg=w.value;else if(w.key.startsWith('tr:t:'))trips[w.key.slice(5)]=w.value}}
+ else{const o=JSON.parse(localStorage.getItem('mm_state')||'null');if(!o||!o.cfg)return;cfg=o.cfg;trips=o.trips||{}}
+ if(!cfg)return;MM={cfg,trips};MMat=Date.now();
+ const want=autoWant(cfg),now=new Date().toISOString(),up={};let added=0;
+ for(const id of Object.keys(want).sort((a,b)=>want[a].date.localeCompare(want[b].date))){const w=want[id],e=trips[id];if(e&&e.udel)continue;
+  if(!e||e.del){const t={...w,note:'',created:new Date(Date.now()+added).toISOString(),upd:now,by:'اليوميات'};const sk=autoSkip(t);if(sk.p.length||sk.t.length)t.skip=sk;up[id]=t;trips[id]=t;added++;continue}
+  const same=['type','date','ret','gov'].every(k=>(e[k]||'')===(w[k]||''))&&[...(e.p||[])].sort().join()===[...w.p].sort().join()&&[...(e.t||[])].sort().join()===[...w.t].sort().join();
+  if(!same){up[id]={...e,...w,upd:now};trips[id]=up[id]}}
+ for(const id in trips){const e=trips[id];if(e&&e.src==='d'&&!e.del&&!want[id]&&e.date>=AUTO_FROM){up[id]={...e,del:true,upd:now};trips[id]=up[id]}}
+ const ids=Object.keys(up);if(!ids.length)return;
+ if(live){const r=await api('/rest/v1/kv?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(ids.map(id=>({key:'tr:t:'+id,value:up[id],updated_at:now,updated_by:SESS.uid})))});if(!r.ok)return}
+ else{const o=JSON.parse(localStorage.getItem('mm_state'));ids.forEach(id=>o.trips[id]=up[id]);localStorage.setItem('mm_state',JSON.stringify(o))}
+ if(added)toast('✈️ سُجّلت '+added+' مهمة في دور المهمات تلقائيًا')
+}catch(e){}finally{ABusy=false}}
+setTimeout(autoSched,4000);
 function recallAsk(d,n,x,then,isDs){const t=x.lv[n],r=x.lr[n],keep=SH,kd=window.DS;
  ask(n+' في إجازة '+(LT[t]||'')+(r&&r.e?' حتى '+fd(new Date(r.e+'T00:00')):'')+'.\nاستدعاء طارئ من الإجازة يوم '+d+'/'+mo+'؟ يُلغى هذا اليوم فقط من الإجازة ولا يُخصم من رصيده، وتنتهي الإجازة في موعدها.',
   [['استدعاء',()=>{const tt=x.lv[n];delete x.lv[n];delete x.lr[n];x.rc={...(x.rc||{}),[n]:tt};SH=keep;$('sh').classList.add('on');then();toast('تم الاستدعاء — اليوم لا يُخصم من الإجازة')}],['إلغاء',()=>{SH=keep;if(isDs)dsDraw();else shDraw()}]])}
@@ -659,7 +693,7 @@ async function wordX(){
  const blob=await z.generateAsync({type:'blob'});
  try{await dl.save({filename:`shifts-${S.y}-${mo}.docx`,data:blob});toast('تم تجهيز ملف Word')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ الملف: '+((e&&(e.code||e.message))||e))}
 }
-const APPV='1.5.2';
+const APPV='1.6.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

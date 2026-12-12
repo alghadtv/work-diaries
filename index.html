@@ -705,7 +705,7 @@ async function wordX(){
  const blob=await z.generateAsync({type:'blob'});
  try{await dl.save({filename:`shifts-${S.y}-${mo}.docx`,data:blob});toast('تم تجهيز ملف Word')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ الملف: '+((e&&(e.code||e.message))||e))}
 }
-const APPV='1.7.0';
+const APPV='1.8.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}
@@ -719,7 +719,7 @@ function setSh(){const sy=window.SYNC;let h='<h2>الإعدادات</h2>';
  if(sy&&sy.on)h+='<button class="btn" onclick="SYNC.now()">مزامنة الآن</button>';
  if(!(sy&&sy.on&&sy.ro))h+='<button class="btn" onclick="holSh()">🇪🇬 الإجازات الرسمية</button>';
  h+=`<button class="btn" onclick="ntList()">🔔 سجل الإشعارات${NTL.length?' ('+NTL.length+')':''}</button>`;
- if('Notification' in window&&Notification.permission!=='granted')h+='<button class="btn" onclick="ntPerm()">تفعيل إشعارات الموبايل</button>';
+ if('Notification' in window)h+=Notification.permission!=='granted'?'<button class="btn" onclick="ntPerm()">تفعيل إشعارات الموبايل</button>':'<button class="btn" onclick="pushTest()">🔔 تجربة إشعار الموبايل</button>';
  if(sy&&sy.on&&sy.role==='owner')h+='<button class="btn" onclick="rolesView()">إدارة الصلاحيات</button>';
  h+='<button class="btn" onclick="bkView()">نسخة احتياطية (نسخ)</button>';
  if(!(sy&&sy.on&&sy.ro))h+='<button class="btn" onclick="rsView()">استعادة نسخة احتياطية</button>';
@@ -778,6 +778,7 @@ async function afterLogin(){
  await loadProfile();SYNC.ro=!(SYNC.role==='owner'||SYNC.role==='editor');
  setStat('pend');await pull(true);
  if(!SYNC.ro)schedulePush();else setStat('ok');
+ setTimeout(()=>{pushSub(false).then(ok=>{if(!ok)pushAsk()})},5000);
  clearInterval(pollT);pollT=setInterval(()=>pull(false),20000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull(false);if(!SYNC.ro)push()}});
  addEventListener('online',()=>{pull(false);push()});
@@ -824,7 +825,7 @@ async function ntDo(d){const sy=window.SYNC,msg=($('ntT').value||'').trim();if(!
  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),msg,y:S.y,m:mo,d,by:sy&&sy.on?(sy.name||sy.user||''):'أنت',uid:SESS?SESS.uid:'',at:new Date().toISOString()};
  if(sy&&sy.on){if(sy.ro){toast('للاطلاع فقط');return}
   try{const r=await api('/rest/v1/kv?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'nt:'+n.id,value:n,updated_at:n.at,updated_by:SESS.uid}])});if(!r.ok)throw 0;
-   NTL.unshift(Object.assign({sent:1},n));ntSave();closeSh();toast('تم إرسال الإشعار للزملاء')}catch(e){toast('تعذر الإرسال — تأكد من الاتصال')}}
+   NTL.unshift(Object.assign({sent:1},n));ntSave();closeSh();toast('جارٍ الإرسال…');const k=await ntPush(n.id);toast(k>0?'تم إرسال الإشعار — وصل إلى '+k+' موبايل':'تم إرسال الإشعار للزملاء')}catch(e){toast('تعذر الإرسال — تأكد من الاتصال')}}
  else{NTL.unshift(Object.assign({sent:1},n));ntSave();closeSh();toast('نسخة تجريبية: لا يوجد زملاء متصلون، وهذه معاينة للإشعار');setTimeout(()=>ntShow(n,1),900)}}
 let ntBusy=false;
 async function ntPull(){if(ntBusy||!(window.SYNC&&SYNC.on)||!SESS)return;ntBusy=true;
@@ -834,7 +835,23 @@ async function ntPull(){if(ntBusy||!(window.SYNC&&SYNC.on)||!SESS)return;ntBusy=
 setInterval(ntPull,20000);setTimeout(ntPull,4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ntPull()});
 function ntList(){$('pn').innerHTML='<h2>🔔 سجل الإشعارات</h2>'+(NTL.length?NTL.map(n=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px"><div style="font-size:12px;color:var(--mut)">${n.sent?'أرسلته أنت':'من '+esc(n.by||'زميل')} · ${ntWhen(n)}</div><div>${esc(n.msg)}</div><button class="btn" style="margin-top:6px" onclick="ntGo(${n.y},${n.m},${n.d})">عرض اليوم</button></div>`).join(''):'<p style="color:var(--mut)">لا توجد إشعارات بعد.</p>')+'<div class="bar"><button class="btn" onclick="setSh()">رجوع</button></div>';$('sh').classList.add('on')}
-async function ntPerm(){try{const r=await Notification.requestPermission();toast(r==='granted'?'تم تفعيل إشعارات الموبايل':'لم يتم السماح بالإشعارات من المتصفح')}catch(e){toast('الإشعارات غير مدعومة هنا')}setSh()}
+async function ntPerm(){if(!('Notification' in window)){toast('الإشعارات غير مدعومة هنا');return}const ok=await pushSub(true);toast(ok?'تم تفعيل إشعارات الموبايل ✓ ستصلك حتى والتطبيق مقفول':Notification.permission==='granted'?'تم السماح، وتعذر تسجيل الجهاز الآن — سيُعاد تلقائيًا':'لم يتم السماح بالإشعارات من المتصفح');const b=$('pab');if(b)b.remove();if($('sh').classList.contains('on'))setSh()}
+/* ===== إشعار يصل والتطبيق مقفول (Web Push) ===== */
+const VPUB='BDjAtdXxi_Zkgy9CFmHIfDbdGTYoqnF35Co7QDHCgV3io-sQnsSsFITjkyL0w7Qg6hbF_ZA6UmN7TU4MvTr0En8';
+const u8b=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushSub(ask){try{if(!('PushManager' in window)||!('Notification' in window)||!navigator.serviceWorker||!SESS||!(window.SYNC&&SYNC.on))return false;
+ if(Notification.permission!=='granted'){if(!ask||await Notification.requestPermission()!=='granted')return false}
+ const reg=await navigator.serviceWorker.ready;let sb=await reg.pushManager.getSubscription();
+ if(!sb)sb=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8b(VPUB)});
+ const r=await api('/rest/v1/rpc/push_save',{method:'POST',body:JSON.stringify({s:sb.toJSON()})});return r.ok}catch(e){return false}}
+function pushAsk(){try{if(!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='default'||localStorage.getItem('yw_pask')===new Date().toDateString()||$('pab'))return}catch(e){return}
+ const b=document.createElement('div');b.id='pab';b.style.cssText='position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:8px;right:8px;z-index:150;background:var(--card);color:var(--ink);border:2px solid var(--pri);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px #0004;max-width:560px;margin:auto';
+ b.innerHTML='<div style="font-weight:700;margin-bottom:4px">🔔 فعّل إشعارات الموبايل</div><div style="font-size:14px;margin-bottom:10px">ليصلك اعتماد التشغيل برنّة، حتى والتطبيق مقفول.</div><div class="bar" style="margin:0"><button class="btn p" onclick="ntPerm()">تفعيل</button><button class="btn" onclick="try{localStorage.setItem(\'yw_pask\',new Date().toDateString())}catch(e){}$(\'pab\').remove()">لاحقًا</button></div>';document.body.appendChild(b)}
+async function pushTest(){try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('🔔 تجربة',{body:'هكذا سيصلك إشعار اعتماد التشغيل',tag:'yw-test',renotify:true,requireInteraction:true,vibrate:[400,150,400,150,400],dir:'rtl',lang:'ar'});pushSub(false);toast('أُرسل إشعار تجريبي — اقفل التطبيق في المرة القادمة لترى الإشعار المغلق')}catch(e){toast('تعذر عرض الإشعار هنا')}}
+async function ntPush(id){try{const r=await api('/functions/v1/notify',{method:'POST',body:JSON.stringify({id})});if(!r.ok)return -1;const j=await r.json();return j.sent||0}catch(e){return -1}}
+function ntOpen(o){if(!o||!o.y)return;ntGo(+o.y,+o.m,+o.d)}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.nt)ntOpen(e.data.nt)});
+(()=>{const q=new URLSearchParams(location.search).get('nt');if(!q)return;const [y,m,d]=q.split('-');try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>ntOpen({y,m,d}),1500)})();
 
 /* ===== أرقام دور المهمات (قراءة فقط) ===== */
 let MM=null,MMat=0;

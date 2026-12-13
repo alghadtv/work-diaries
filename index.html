@@ -122,7 +122,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const blank=()=>({rm:[],re:[],cam1:[],cam2:[],cam3:[],cam4:[],cam5:[],sm:[],se:[],sn:[],inv1:[],inv2:[],perm:[],sb:[],lv:{},rc:{},od:{},cl:[],gv:{},ct:{},lr:{},ot:{},mi:{cam1:[],cam2:[],cam3:[],cam4:[],cam5:[]},gi:{},mc:{cam1:[],cam2:[],cam3:[],cam4:[],cam5:[]},note:''});
 const key=m=>S.y+'-'+m;
 const dim=m=>new Date(S.y,m,0).getDate();
-const dgY=(y,m,d)=>{const o=Object.assign(blank(),(S.data[y+'-'+m]||{})[d]||{});SL.forEach(s=>{const v=o[s.k];if(!Array.isArray(v))o[s.k]=v?[v]:[]});o.rc=o.rc||{};o.od=o.od||{};['mi','mc'].forEach(q=>{o[q]=Object.assign(Object.fromEntries(CAMS.map(c=>[c,[]])),o[q]||{})});{const wd=new Date(y,m-1,d).getDay();let lv=null;Object.entries(o.lv||{}).forEach(([n,t])=>{if(o.lr&&o.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(y,m,d))){if(!lv){lv={...o.lv};o.lr={...o.lr}}delete lv[n];delete o.lr[n]}});if(lv)o.lv=lv}if(Object.values(o.lv||{}).includes('m'))o.lv=Object.fromEntries(Object.entries(o.lv).filter(([q,t])=>t!=='m'));return o};
+const dgY=(y,m,d)=>{const o=Object.assign(blank(),(S.data[y+'-'+m]||{})[d]||{});SL.forEach(s=>{const v=o[s.k];if(!Array.isArray(v))o[s.k]=v?[v]:[]});o.rc=o.rc||{};o.od=o.od||{};['mi','mc'].forEach(q=>{o[q]=Object.assign(Object.fromEntries(CAMS.map(c=>[c,[]])),o[q]||{})});{const wd=new Date(y,m-1,d).getDay();let lv=null;Object.entries(o.lv||{}).forEach(([n,t])=>{if(o.lr&&o.lr[n]&&t!=='s'&&(wkOff(n,wd)||isHol(y,m,d))){if(!lv){lv={...o.lv};o.lr={...o.lr}}delete lv[n];delete o.lr[n]}});if(lv)o.lv=lv}if(Object.values(o.lv||{}).includes('m'))o.lv=Object.fromEntries(Object.entries(o.lv).filter(([q,t])=>t!=='m'));return o};
 const dg=(m,d)=>dgY(S.y,m,d);
 const nxt=(m,d)=>{const t=new Date(S.y,m-1,d+1);return dgY(t.getFullYear(),t.getMonth()+1,t.getDate())};
 function dsY(y,m,d,x){const k=y+'-'+m;S.data[k]=S.data[k]||{};S.data[k][d]=x;save()}
@@ -154,7 +154,19 @@ function home(){
 }
 function yr(n){S.y+=n;save();home()}
 
-function openM(m){
+/* إعادة حساب مدد الإجازات المسجلة: تُستبعد الإجازة الأسبوعية والرسمية من عدد الأيام لكل الأنواع */
+function lvFix(){if(RO())return 0;const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'),dd=v=>new Date(v+'T00:00'),ad=(dt,k)=>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+k);
+ const R={};for(const k in (S.data||{}))for(const d in S.data[k]){const lr=(S.data[k][d]||{}).lr||{};for(const n in lr){const r=lr[n];if(r&&r.s&&r.t&&r.nd)R[n+'|'+r.s+'|'+r.t]=[n,r]}}
+ let fixed=0;Object.values(R).forEach(([n,r])=>{const old=r.span||r.nd,sp=spanOf(n,r.t,r.s,r.nd);if(sp===old)return;fixed++;
+  const RC={},off=v=>v!==n;
+  for(let k=0;k<old;k++){const dt=ad(dd(r.s),k),Y=dt.getFullYear(),M=dt.getMonth()+1,D=dt.getDate(),raw=(S.data[Y+'-'+M]||{})[D];if(!raw||!raw.lr||!raw.lr[n]||raw.lr[n].s!==r.s)continue;const y=dgY(Y,M,D);if(y.lv[n]===r.t)delete y.lv[n];y.lr={...y.lr};delete y.lr[n];if(y.rc[n]){RC[iso(dt)]=1;y.rc={...y.rc};delete y.rc[n]}dsY(Y,M,D,y)}
+  const rec={t:r.t,s:r.s,e:iso(ad(dd(r.s),sp-1)),nd:r.nd,span:sp};
+  for(let k=0;k<sp;k++){const dt=ad(dd(r.s),k),Y=dt.getFullYear(),M=dt.getMonth()+1,D=dt.getDate(),y=dgY(Y,M,D);
+   if(RC[iso(dt)]||y.rc[n]){if(!y.rc[n]){y.rc={...y.rc,[n]:r.t};dsY(Y,M,D,y)}continue}
+   y.lv={...y.lv,[n]:r.t};y.lr={...y.lr,[n]:rec};y.rm=y.rm.filter(off);y.re=y.re.filter(off);y.cl=y.cl.filter(off);SL.forEach(q=>{if(q.k!=='sn')y[q.k]=y[q.k].filter(off)});dsY(Y,M,D,y);
+   const p=ad(dt,-1),py=dgY(p.getFullYear(),p.getMonth()+1,p.getDate());if(py.sn.includes(n)){py.sn=py.sn.filter(off);dsY(p.getFullYear(),p.getMonth()+1,p.getDate(),py)}}});
+ if(fixed)toast('أُعيد حساب '+fixed+' إجازة: الإجازة الأسبوعية والرسمية لا تُحسب منها (عدا المرضية)');return fixed}
+function openM(m){try{lvFix()}catch(e){}
  try{if(!(history.state&&history.state.v==='m'))history.pushState({v:'m'},'')}catch(e){}
  mo=m;
  $('hd').innerHTML=`<button class="ib" onclick="home()" aria-label="رجوع">→</button><h1>يوميات تشغيل شهر ${MN[m-1]} (${m})</h1><button class="ib" onclick="location.href='missions/index.html'" aria-label="دور المهمات">✈️</button>`;
@@ -166,7 +178,7 @@ function openM(m){
   h+=`<div class="day${tod?' today':''}${x.lk?' lk':''}" id="d${d}"><div class="dh"><span>${d} · ${WD[dt.getDay()]}${isHol(S.y,m,d)?` <b style="color:#e08a00;font-size:13px">🇪🇬 ${esc(holName(S.y,m,d))}</b>`:''}</span><span><small>${S.y}/${m}/${d}</small> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="copySh(${d})">نسخ</button> <button class="ib" style="font-size:14px;border:1px solid var(--line);border-radius:8px" onclick="dayExp(${d})">تصدير</button></span></div>
   <div class="r" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;padding:4px 12px;border-top:0"><button class="kb" style="flex:none;min-height:0;border:1px solid ${x.lk?'var(--pri)':'var(--line)'};border-style:solid;background:${x.lk?'var(--pri)':'none'};color:${x.lk?'var(--onp)':'var(--ink)'};border-radius:8px;padding:4px 14px;font-size:13px;font-weight:700" onclick="lockDay(${d})">${x.lk?'🔒 مقفل — اضغط للفتح':'🔓 مفتوح — اضغط للقفل'}</button>${x.lk&&!(window.SYNC&&SYNC.on&&SYNC.ro)?`<button class="kb" style="flex:none;min-height:0;border:1px solid var(--pri);border-style:solid;background:none;color:var(--pri);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700" onclick="ntSend(${d})">🔔 إشعار الزملاء</button>`:''}<button class="kb" style="flex:none;min-height:0;border:1px solid var(--line);border-style:solid;border-radius:8px;padding:4px 12px;font-size:13px;color:var(--bad)" onclick="dayReset(${d})">إعادة تعيين اليوم</button></div><div class="r" style="background:var(--chip);font-weight:700">الموظفون</div>${[['m','صباحي',x.rm],['e','مسائي',x.re],['o','إجازة أسبوعية',S.staff.filter(n=>x.lv[n]!=='m'&&!x.rm.includes(n)&&!x.re.includes(n))]].map(([k,l,a])=>`<div class="r"><label>${l}</label><button class="${a.length?'f':''}" onclick="dayStaff(${d},'${k}')">${a.length?a.map(n=>`<span class="nm ${k==='x'?'mx':k==='o'?'of':''}${x.cl.includes(n)?' cl':''}${k!=='o'&&prevSn(m,d).includes(n)?' nt':''}${(k==='m'||k==='e')&&useN(x,n)?' u'+Math.min(2,useN(x,n)):''}">${esc(n)}${k==='o'&&x.lv[n]?' ('+LT[x.lv[n]]+')':''}${x.cl.includes(n)?' ⚡':''}</span>`).join(''):'＋'}</button></div>`).join('')}
   ${SL.filter(s=>!OT.includes(s.k)&&(!XC.includes(s.k)||camU(x,s.k))).map(s=>{const ms=CAMS.includes(s.k)?x.mc[s.k]:[],mi=CAMS.includes(s.k)?x.mi[s.k]:[];const h=x[s.k].map(n=>esc(n)).join('، ')+(ms.length&&x[s.k].length?'، ':'')+ms.map(n=>`<span class="bad">${esc(n)} (${esc(x.gv[n]||'مهمة خارجية')})</span>`).join('، ')+(mi.length&&(x[s.k].length||ms.length)?'، ':'')+mi.map(n=>`<span style="color:#2e9e4f;font-weight:700">${esc(n)} (${esc(x.gi[n]||'مهمة داخلية')})</span>`).join('، ');const ct=CAMS.includes(s.k)?x.ct[s.k]:null;return (s.k==='sm'?addCamRow(d,x):'')+row(s.k,s.l+(ct&&(ct.f||ct.t)?'<br><small>من '+tp8(ct)[0]+' إلى '+tp8(ct)[1]+'</small>':''),(x[s.k].length+ms.length+mi.length)?'x':'',h)+(CAMS.includes(s.k)&&camU(x,s.k)?odRow(d,x,s.k):'')}).join('')}${row('oth','مهام أخرى',OT.some(k=>x[k].length)?'x':'',S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>`<div>${esc(n)}: ${OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join(' + ')}</div>`).join(''))}
-  ${row('lv','نوع الإجازة',Object.entries(x.lv).filter(([n,t])=>t!=='m').length+Object.keys(x.rc).length?'x':'',[...Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>`<span>${esc(n)} (${LT[t]}${x.lr[n]?' '+(x.lr[n].nd-rcCount(n,x.lr[n]))+' يوم':''})</span>`),...Object.entries(x.rc).map(([n,t])=>`<span style="color:#e08a00;font-weight:700">${esc(n)} (⚡ استدعاء من إجازة ${LT[t]||''} — لا يُخصم)</span>`)].join('، '))}
+  ${row('lv','نوع الإجازة',Object.entries(x.lv).filter(([n,t])=>t!=='m').length+Object.keys(x.rc).length?'x':'',[...Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>`<span>${esc(n)} (${LT[t]}${x.lr[n]?' '+x.lr[n].nd+' يوم':''})</span>`),...Object.entries(x.rc).map(([n,t])=>`<span style="color:#e08a00;font-weight:700">${esc(n)} (⚡ استدعاء من إجازة ${LT[t]||''} — يوم بدل راحة مستحق)</span>`)].join('، '))}
   <div class="r"><label>ملاحظات</label><input value="${esc(x.note)}" onchange="note(${d},this.value)"></div>
   ${(()=>{const i=infoN(m,d,x);return i.length?`<div class="inf">${i.map(esc).join('<br>')}</div>`:''})()}${(()=>{const i=idleN(m,d,x);return i.length?`<div class="idle">${i.map(esc).join('<br>')}</div>`:''})()}${c.length?`<div class="cf">${c.map(esc).join('<br>')}</div>`:''}</div>`;
  }
@@ -270,8 +282,8 @@ function plList(){const c={};for(const key in (S.data||{}))for(const d in S.data
  if(window.MM&&MM.trips)for(const t of Object.values(MM.trips)){const p=String((t&&t.gov)||'').trim();if(p&&!t.del)c[p]=(c[p]||0)+1}
  return Object.keys(c).sort((a,b)=>c[b]-c[a])}
 function recallAsk(d,n,x,then,isDs){const t=x.lv[n],r=x.lr[n],keep=SH,kd=window.DS;
- ask(n+' في إجازة '+(LT[t]||'')+(r&&r.e?' حتى '+fd(new Date(r.e+'T00:00')):'')+'.\nاستدعاء طارئ من الإجازة يوم '+d+'/'+mo+'؟ يُلغى هذا اليوم فقط من الإجازة ولا يُخصم من رصيده، وتنتهي الإجازة في موعدها.',
-  [['استدعاء',()=>{const tt=x.lv[n];delete x.lv[n];delete x.lr[n];x.rc={...(x.rc||{}),[n]:tt};SH=keep;$('sh').classList.add('on');then();toast('تم الاستدعاء — اليوم لا يُخصم من الإجازة')}],['إلغاء',()=>{SH=keep;if(isDs)dsDraw();else shDraw()}]])}
+ ask(n+' في إجازة '+(LT[t]||'')+(r&&r.e?' حتى '+fd(new Date(r.e+'T00:00')):'')+'.\nاستدعاء طارئ من الإجازة يوم '+d+'/'+mo+'؟ تبقى الإجازة كما هي وتنتهي في موعدها، ويُحسب له هذا اليوم يوم بدل راحة مستحق.',
+  [['استدعاء',()=>{const tt=x.lv[n];delete x.lv[n];delete x.lr[n];x.rc={...(x.rc||{}),[n]:tt};SH=keep;$('sh').classList.add('on');then();toast('تم الاستدعاء — اليوم يُحسب له يوم بدل راحة')}],['إلغاء',()=>{SH=keep;if(isDs)dsDraw();else shDraw()}]])}
 function closeSh(){$('sh').classList.remove('on');SH=null}
 
 function leaveSh(d){
@@ -310,12 +322,12 @@ function stats(m){
  for(let d=1;d<=dim(m);d++){const x=dg(m,d);
   CAMS.forEach(k=>x[k].forEach(n=>o[n]&&o[n].cam++));
   ['sm','se','sn'].forEach(k=>x[k].forEach(n=>o[n]&&o[n][k]++));CAMS.forEach(k=>x.mc[k].forEach(n=>o[n]&&o[n].m++));CAMS.forEach(k=>x.mi[k].forEach(n=>o[n]&&o[n].mi++));
-  Object.entries(x.lv).forEach(([n,t])=>{if(o[n]&&!(x.lr[n]&&t!=='c'&&wkOff(n,new Date(S.y,m-1,d).getDay())))o[n][t]++});}
+  Object.entries(x.lv).forEach(([n,t])=>{if(o[n]&&!(x.lr[n]&&t!=='s'&&wkOff(n,new Date(S.y,m-1,d).getDay())))o[n][t]++});}
  return o;
 }
 function yearLeave(dp){dp=dp||0;
  const o={};S.staff.forEach(s=>o[s]={a:0,aE:0,e:0,s:0,c:0,cl:0,co:0,coU:0});
- for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const z=dg(m,d),wd=new Date(S.y,m-1,d).getDay();Object.entries(z.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]!==undefined&&!(z.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(S.y,m,d)))){o[n][t]++;if(t==='a'&&m<=3)o[n].aE++}});Object.entries(bdlDay(m,d,z)).forEach(([n,v])=>{if(o[n])o[n].cl+=v.w||1})}
+ for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const z=dg(m,d),wd=new Date(S.y,m-1,d).getDay();Object.entries(z.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]!==undefined&&!(z.lr[n]&&t!=='s'&&(wkOff(n,wd)||isHol(S.y,m,d)))){o[n][t]++;if(t==='a'&&m<=3)o[n].aE++}});Object.entries(z.rc||{}).forEach(([n,t])=>{if(o[n]&&o[n][t]!==undefined&&(t==='s'||!(wkOff(n,wd)||isHol(S.y,m,d)))){o[n][t]++;if(t==='a'&&m<=3)o[n].aE++}});Object.entries(bdlDay(m,d,z)).forEach(([n,v])=>{if(o[n])o[n].cl+=v.w||1})}
  const PL=hasPrev(S.y)&&dp<=2?yearLeaveFor(S.y-1,dp+1):null;
  S.staff.forEach(n=>{const j=adjOf(n);o[n].a+=j.a;o[n].aE+=j.a;o[n].e+=j.e;o[n].s+=j.s;o[n].cl+=j.b;
   const C=carryIn(n,S.y,dp,PL),u=Math.min(C,o[n].aE);o[n].co=C;o[n].coU=u;o[n].a-=u;
@@ -548,7 +560,7 @@ function infoN(m,d,x){const r=[],p=prevSn(m,d),dbl=dblN(m,d,x),t=S.tpl&&S.tpl[ne
  x.se.filter(n=>x.rm.includes(n)&&!x.re.includes(n)).forEach(n=>r.push('\u21c4 '+n+': ستوديو مسائي وهو في الصباحي'));
  return [...new Set(r)]}
 function rcCount(n,r){if(!r||!r.s)return 0;let c=0;const d0=new Date(r.s+'T00:00');for(let k=0;k<(r.span||r.nd);k++){const dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);if(dgY(dt.getFullYear(),dt.getMonth()+1,dt.getDate()).rc[n])c++}return c}
-function lvTxt(x,n,t){const r=x.lr&&x.lr[n];if(!r)return n+' إجازة ('+LT[t]+')';const rc=rcCount(n,r),nd=r.nd-rc;return n+' إجازة ('+LT[t]+') ('+nd+' '+(nd===1?'يوم':'أيام')+')'+(rc?' (استدعاء '+rc+' يوم لا يُخصم)':'')+((r.span||r.nd)>r.nd?' (+'+((r.span||r.nd)-r.nd)+' إجازة أسبوعية)':'')+' (من '+fd(new Date(r.s+'T00:00'))+' إلى '+fd(new Date(r.e+'T00:00'))+')'}
+function lvTxt(x,n,t){const r=x.lr&&x.lr[n];if(!r)return n+' إجازة ('+LT[t]+')';const rc=rcCount(n,r),nd=r.nd;return n+' إجازة ('+LT[t]+') ('+nd+' '+(nd===1?'يوم':'أيام')+')'+(rc?' (استدعاء '+rc+' يوم — يُحسب بدل راحة)':'')+((r.span||r.nd)>r.nd?' (+'+((r.span||r.nd)-r.nd)+' إجازة أسبوعية)':'')+' (من '+fd(new Date(r.s+'T00:00'))+' إلى '+fd(new Date(r.e+'T00:00'))+')'}
 function leaveSh(d){
  const x0=dg(mo,d),iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'),dd=s=>new Date(s+'T00:00'),ad=(dt,k)=>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+k),day0=iso(new Date(S.y,mo-1,d));
  let lt='a',nd=1,sv=day0;const orig={},cur={},ch={},YL=yearLeave();
@@ -578,7 +590,7 @@ function leaveSh(d){
  SH={};draw();
 }
 function wkOff(n,wd){const t=S.tpl&&S.tpl[wd];return !!(t&&t.m.length+t.e.length&&!t.m.includes(n)&&!t.e.includes(n))}
-function spanOf(n,t,s,nd){if(t==='c')return nd;const d0=new Date(s+'T00:00');let k=0,c=0;while(c<nd&&k<400){const dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);if(!wkOff(n,dt.getDay())&&!isHol(dt.getFullYear(),dt.getMonth()+1,dt.getDate()))c++;k++}return k}
+function spanOf(n,t,s,nd){if(t==='s')return nd;const d0=new Date(s+'T00:00');let k=0,c=0;while(c<nd&&k<400){const dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k);if(!wkOff(n,dt.getDay())&&!isHol(dt.getFullYear(),dt.getMonth()+1,dt.getDate()))c++;k++}return k}
 function shn(n){return n.replace(/^[^/]*\/\s*/,'')}
 function mstat(m){
  const N=dim(m),o={};S.staff.forEach(n=>o[n]={cam:0,sm:0,se:0,sn:[],oth:0,roster:0,idle:0,cl:[],dbl:[],ms:{},mi:[],mip:{},lv:{a:0,e:0,s:0,c:0}});
@@ -588,7 +600,7 @@ function mstat(m){
    CAMS.forEach(k=>{if(x.mi[k].includes(n)){const pl=x.gi[n];if(pl){v.mip[pl]=v.mip[pl]||[];if(!v.mip[pl].includes(d))v.mip[pl].push(d)}}if(x.mi[k].includes(n)&&!v.mi.includes(d))v.mi.push(d);if(x[k].includes(n))v.cam++;if(x.mc[k].includes(n)){const g=x.gv[n]||'مهمة خارجية';v.ms[g]=v.ms[g]||[];if(!v.ms[g].includes(d))v.ms[g].push(d)}});
    if(x.sm.includes(n))v.sm++;if(x.se.includes(n))v.se++;if(x.sn.includes(n))v.sn.push(d);
    OT.forEach(k=>{if(x[k].includes(n))v.oth++});
-   const t=x.lv[n];if(t&&v.lv[t]!==undefined&&!(x.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(S.y,m,d))))v.lv[t]++;
+   const t=x.lv[n];if(t&&v.lv[t]!==undefined&&!(x.lr[n]&&t!=='s'&&(wkOff(n,wd)||isHol(S.y,m,d))))v.lv[t]++;{const r=(x.rc||{})[n];if(r&&v.lv[r]!==undefined&&(r==='s'||!(wkOff(n,wd)||isHol(S.y,m,d))))v.lv[r]++}
    {const b=BD[n];if(b&&b.k==='c')v.cl.push(d);if(b&&b.k==='d'){v.dbl.push(d);if(b.w===2)v.cl.push(d)}}
    if(any&&inR&&!p.includes(n)&&!x.lv[n]&&useN(x,n)===0)v.idle++})}
  return o}
@@ -746,13 +758,14 @@ function bdlDay(m,d,x){const r={},wd=new Date(S.y,m-1,d).getDay(),hol=isHol(S.y,
  db.forEach(n=>r[n]={k:'d',r:'مبيت ثم تشغيل (شيفتين متتاليين)'});
  S.staff.forEach(n=>{if(r[n]||x.lv[n])return;if((x.rm.includes(n)&&x.re.includes(n))||(isMorn(x,n)&&isEve(x,n)))r[n]={k:'d',r:'شيفتين في يوم واحد'}});
  Object.keys(r).forEach(n=>{if(x.cl.includes(n)||wkOff(n,wd)||hol){r[n].w=2;r[n].r+=' في '+(hol?'إجازة رسمية':'الإجازة الأسبوعية')+' (يومان)'}});
+ Object.entries(x.rc||{}).forEach(([n,t])=>{if(!r[n]&&S.staff.includes(n))r[n]={k:'c',r:'استدعاء أثناء إجازة '+(LT[t]||'')}});
  S.staff.forEach(n=>{if(r[n]||x.lv[n])return;const work=useN(x,n,'sn')>0;if(p.includes(n)&&!work)return;
   const ms=CAMS.some(k=>x.mc[k].includes(n)||x.mi[k].includes(n));
   if(x.cl.includes(n)||offWork(x,n,S.y,m,d,wd))r[n]={k:'c',r:hol?'عمل في إجازة رسمية ('+holName(S.y,m,d)+')':ms?'عمل في الإجازة الأسبوعية خلال مهمة':'استدعاء من الإجازة الأسبوعية'}});
  return r}
 function balData(){const o={};S.staff.forEach(n=>o[n]={a:[],e:[],s:[],c:[],b:[]});
  for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const x=dg(m,d),wd=new Date(S.y,m-1,d).getDay();
-  Object.entries(x.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]&&!(x.lr[n]&&t!=='c'&&(wkOff(n,wd)||isHol(S.y,m,d))))o[n][t].push(d+'/'+m)});
+  Object.entries(x.lv).forEach(([n,t])=>{if(o[n]&&o[n][t]&&!(x.lr[n]&&t!=='s'&&(wkOff(n,wd)||isHol(S.y,m,d))))o[n][t].push(d+'/'+m)});Object.entries(x.rc||{}).forEach(([n,t])=>{if(o[n]&&o[n][t]&&(t==='s'||!(wkOff(n,wd)||isHol(S.y,m,d))))o[n][t].push(d+'/'+m)});
   Object.entries(bdlDay(m,d,x)).forEach(([n,v])=>{if(o[n])o[n].b.push([d+'/'+m,v.r])})}
  return o}
 function rngTxt(a){if(!a.length)return '';const ds=a.map(s=>{const[d,m]=s.split('/').map(Number);return new Date(S.y,m-1,d)}),out=[];let s0=ds[0],p=ds[0];
@@ -772,7 +785,7 @@ function balBd(i){const n=S.staff[i],B=balData()[n],q=yearLeave()[n];
  $('pn').innerHTML=`<h2>بدل الراحة — ${esc(shn(n))} ${S.y}</h2>${q.bco?`<p style="margin:0 0 4px;color:var(--mut)">منها ${q.bco} مرحّلة من ${S.y-1}</p>`:''}<p style="margin:0 0 8px">مستحق <b>${q.cl}</b> · مستخدم <b>${q.c}</b> · المتبقي <b class="${q.cl-q.c<0?'bad':''}">${q.cl-q.c}</b></p><div class="sc"><table><tr><th>التاريخ</th><th>السبب</th></tr>${B.b.map(([d,r])=>`<tr><td>${d}/${S.y}</td><td style="white-space:normal">${esc(r)}</td></tr>`).join('')||'<tr><td colspan="2">لا يوجد</td></tr>'}</table></div>${B.c.length?`<p style="margin:10px 0 4px">أيام البدل المأخوذة: ${esc(rngTxt(B.c))}</p>`:''}<div class="bar" style="margin-top:10px"><button onclick="balView()">رجوع</button></div>`;$('sh').classList.add('on')}
 function balTxt(){const r=balRows(),L=['جدول الأرصدة — '+S.y+' — مكتب القاهرة','============'];
  r.slice(1).forEach(x=>{L.push(x[0]+'. '+x[1],'سنوي: '+x[2]+' | بدل راحة: '+x[3]+' | طارئة: '+x[4]+' | مرضي: '+x[5]);if(x[6]!=='—')L.push(x[6]);L.push('------------')});return L.join('\n')}
-const APPV='1.9.0';
+const APPV='1.9.1';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

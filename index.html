@@ -135,7 +135,6 @@ function conf(x,nx,wd){
  SL.forEach(s=>{if(s.k!=='sn')x[s.k].forEach(n=>as.push([n,s.l]))});
  as.forEach(([n,l])=>{if(x.lv[n])r.add(n+' ('+LT[x.lv[n]]+') وعليه '+l)});
  const mm=[...CAMS,'sm'].flatMap(k=>x[k]);
- mm.filter((n,i)=>mm.indexOf(n)!==i).forEach(n=>r.add(n+' مكرر في الفترة الصباحية'));
  x.se.filter(n=>x.sn.includes(n)).forEach(n=>r.add(n+' في المسائي والمبيت معاً'));
  if(nx){x.sn.forEach(n=>{if(!(nx.rm.length+nx.re.length))r.add(n+' عليه مبيت يبدأ 1ص من اليوم التالي، وروتة اليوم التالي غير مخططة');else if(!(nx.rm.includes(n)||nx.re.includes(n))&&!nx.cl.includes(n))r.add(n+' غير مخطط له في اليوم التالي (إجازة أسبوعية) وعليه مبيت يبدأ 1ص');if(nx.lv[n])r.add(n+' ('+LT[nx.lv[n]]+') في اليوم التالي وعليه مبيت يبدأ 1ص')})}
  CAMS.forEach(k=>x.mc[k].forEach(n=>{if([...CAMS,'sm','se'].some(q=>x[q].includes(n)))r.add(n+' في مهمة خارجية وعليه تشغيل في نفس اليوم')}));
@@ -553,7 +552,7 @@ function camPer(x,k){const c=x.ct&&x.ct[k];if(!(c&&(c.f||c.t)))return 'm';const 
 function infoN(m,d,x){const r=[],p=prevSn(m,d),dbl=dblN(m,d,x),t=S.tpl&&S.tpl[new Date(S.y,m-1,d).getDay()];
  p.filter(n=>!dbl.includes(n)).forEach(n=>r.push(n+': عمل مبيت (1ص–9ص) — خارج الخدمة اليوم'));
  dbl.forEach(n=>r.push(n+': عمل مبيت وعليه تشغيل اليوم — شيفتين متتاليين، يُحسب له يوم بدل'));
- {const b=bdlDay(m,d,x);Object.entries(b).forEach(([n,v])=>{if(v.k==='d'&&!dbl.includes(n))r.push(n+': '+v.r+' — يُحسب له يوم بدل')})}
+ {const b=bdlDay(m,d,x);Object.entries(b).forEach(([n,v])=>{if(v.k==='d'&&!dbl.includes(n))r.push(n+': '+v.r+' — يُحسب له يوم بدل')});S.staff.forEach(n=>{const a=shIv(x,n);if(a.length>1&&!twoSh(x,n))r.push(n+': شيفت واحد بمهمتين في نفس التوقيت ('+a.map(v=>v[2]).join(' + ')+')')})}
  if(t&&t.m.length+t.e.length){x.rm.filter(n=>t.e.includes(n)).forEach(n=>r.push('\u21c4 '+n+': صباحي بدل مسائي'));x.re.filter(n=>t.m.includes(n)).forEach(n=>r.push('\u21c4 '+n+': مسائي بدل صباحي'))}
  CAMS.forEach(k=>{const pr=camPer(x,k);x[k].forEach(n=>{if(pr==='m'&&x.re.includes(n)&&!x.rm.includes(n))r.push('\u21c4 '+n+': تشغيل صباحي وهو في المسائي');if(pr==='e'&&x.rm.includes(n)&&!x.re.includes(n))r.push('\u21c4 '+n+': تشغيل مسائي وهو في الصباحي')})});
  x.sm.filter(n=>x.re.includes(n)&&!x.rm.includes(n)).forEach(n=>r.push('\u21c4 '+n+': تشغيل صباحي وهو في المسائي'));
@@ -752,11 +751,17 @@ function beOk(){const{n}=BE,v=id=>{const t=$(id).value.trim();return t===''||isN
  setP('p',v('beA'));{const c=v('beC'),co={...(S.allow.co||{})},yr={...(co[S.y]||{})};if(c==null)delete yr[n];else yr[n]=Math.max(0,c);co[S.y]=yr;S.allow.co=co}setP('pe',v('beE'));setP('ps',v('beS'));
  const adj={...(S.allow.adj||{})},yr={...(adj[S.y]||{})},j={a:v('jA')||0,e:v('jE')||0,s:v('jS')||0,b:v('jB')||0};
  if(j.a||j.e||j.s||j.b)yr[n]=j;else delete yr[n];adj[S.y]=yr;S.allow.adj=adj;save();BE=null;balView();toast('تم حفظ أرصدة '+shn(n))}
+/* فترات عمل الموظف في اليوم بالدقائق: مهمتان في نفس التوقيت = شيفت واحد */
+function shIv(x,n){const a=[],mn=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+ if(x.sm.includes(n))a.push([540,1020,'ستوديو صباحي']);if(x.se.includes(n))a.push([1020,1500,'ستوديو مسائي']);
+ CAMS.forEach((k,i)=>{if(x[k].includes(n)||x.mc[k].includes(n)||x.mi[k].includes(n)){const c=x.ct&&x.ct[k];let s=540,e=1020;if(c&&(c.f||c.t)){const p=tp8(c);s=mn(p[0]);e=mn(p[1]);if(e<=s)e+=1440}a.push([s,e,'كاميرا '+(i+1)])}});
+ return a}
+function twoSh(x,n){const a=shIv(x,n);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i][1]<=a[j][0]||a[j][1]<=a[i][0])return true;return false}
 function isMorn(x,n){return x.sm.includes(n)||CAMS.some(k=>(x[k].includes(n)||x.mc[k].includes(n)||x.mi[k].includes(n))&&camPer(x,k)==='m')}
 function isEve(x,n){return x.se.includes(n)||CAMS.some(k=>(x[k].includes(n)||x.mc[k].includes(n)||x.mi[k].includes(n))&&camPer(x,k)==='e')}
 function bdlDay(m,d,x){const r={},wd=new Date(S.y,m-1,d).getDay(),hol=isHol(S.y,m,d),p=prevSn(m,d),db=dblN(m,d,x);
  db.forEach(n=>r[n]={k:'d',r:'مبيت ثم تشغيل (شيفتين متتاليين)'});
- S.staff.forEach(n=>{if(r[n]||x.lv[n])return;if((x.rm.includes(n)&&x.re.includes(n))||(isMorn(x,n)&&isEve(x,n)))r[n]={k:'d',r:'شيفتين في يوم واحد'}});
+ S.staff.forEach(n=>{if(r[n]||x.lv[n])return;if((x.rm.includes(n)&&x.re.includes(n))||twoSh(x,n))r[n]={k:'d',r:'شيفتين في يوم واحد'}});
  Object.keys(r).forEach(n=>{if(x.cl.includes(n)||wkOff(n,wd)||hol){r[n].w=2;r[n].r+=' في '+(hol?'إجازة رسمية':'الإجازة الأسبوعية')+' (يومان)'}});
  Object.entries(x.rc||{}).forEach(([n,t])=>{if(!r[n]&&S.staff.includes(n))r[n]={k:'c',r:'استدعاء أثناء إجازة '+(LT[t]||'')}});
  S.staff.forEach(n=>{if(r[n]||x.lv[n])return;const work=useN(x,n,'sn')>0;if(p.includes(n)&&!work)return;
@@ -785,7 +790,7 @@ function balBd(i){const n=S.staff[i],B=balData()[n],q=yearLeave()[n];
  $('pn').innerHTML=`<h2>بدل الراحة — ${esc(shn(n))} ${S.y}</h2>${q.bco?`<p style="margin:0 0 4px;color:var(--mut)">منها ${q.bco} مرحّلة من ${S.y-1}</p>`:''}<p style="margin:0 0 8px">مستحق <b>${q.cl}</b> · مستخدم <b>${q.c}</b> · المتبقي <b class="${q.cl-q.c<0?'bad':''}">${q.cl-q.c}</b></p><div class="sc"><table><tr><th>التاريخ</th><th>السبب</th></tr>${B.b.map(([d,r])=>`<tr><td>${d}/${S.y}</td><td style="white-space:normal">${esc(r)}</td></tr>`).join('')||'<tr><td colspan="2">لا يوجد</td></tr>'}</table></div>${B.c.length?`<p style="margin:10px 0 4px">أيام البدل المأخوذة: ${esc(rngTxt(B.c))}</p>`:''}<div class="bar" style="margin-top:10px"><button onclick="balView()">رجوع</button></div>`;$('sh').classList.add('on')}
 function balTxt(){const r=balRows(),L=['جدول الأرصدة — '+S.y+' — مكتب القاهرة','============'];
  r.slice(1).forEach(x=>{L.push(x[0]+'. '+x[1],'سنوي: '+x[2]+' | بدل راحة: '+x[3]+' | طارئة: '+x[4]+' | مرضي: '+x[5]);if(x[6]!=='—')L.push(x[6]);L.push('------------')});return L.join('\n')}
-const APPV='1.9.1';
+const APPV='1.9.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

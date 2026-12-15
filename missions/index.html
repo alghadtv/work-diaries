@@ -124,7 +124,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.2.0';
+const APP_V='1.3.0';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -188,9 +188,9 @@ function vRoster(){
  const rows=`<div class="gh">${GROUPS.map(([,gp])=>`<div>${gp}</div>`).join('')}</div>`+TYPES.map(([ty,tn])=>`<div class="rt" style="--c:var(--t-${ty})"><i></i>${tn}<small>${TS[ty]}</small><button class="cpb" data-cpt="${ty}">إرسال</button></div><div class="row">${GROUPS.map(([g])=>{
   const q=queue(g,ty);
   return`<div class="cell">${q.length?`<ol class="q">${q.map((x,i)=>`<li class="${i?'':'f'}"><span>${esc(x.n)}${(()=>{const a=availDay(g,x.id,today());return a?` <small class="av">${a==='راحة أسبوعية'?'راحة':'إجازة'}</small>`:''})()}</span></li>`).join('')}</ol>`:'<div class="lb">لا يوجد أسماء</div>'}</div>`}).join('')}</div>`).join('');
- const rec=live().sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created)).slice(0,8);
+ const rec=recList(),recM=monMs().length>0;
  return`<div class="board">${rows}</div><div class="acts"><button class="btn" id="rcp" style="flex:1">إرسال الدور (واتساب)</button></div>
- <h2>آخر المهام</h2><div class="list">${rec.length?rec.map(itm).join(''):'<div class="empty">لم تُسجَّل أي مهمة بعد. اضغط «تسجيل مهمة» لتبدأ.</div>'}</div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${recM?'مهام '+monName():'آخر المهام'}</h2>${rec.length?'<button class="btn" id="lwa">📋 نسخ للواتساب</button>':''}</div><div class="list">${rec.length?rec.map(itm).join(''):'<div class="empty">لم تُسجَّل أي مهمة بعد. اضغط «تسجيل مهمة» لتبدأ.</div>'}</div>
  <p class="note">كل نوع له دوره المستقل؛ السفر الداخلي لا يغيّر دور الخارجي أو المبيت.</p>`}
 function itm(t){
  const g=(k,l)=>(t[k]||[]).length?`<div class="wh"><span>${l}:</span><b>${t[k].map(id=>esc(pName(k,id))).join('، ')}</b></div>`:'';
@@ -218,7 +218,7 @@ function vArchive(){
  <div style="margin-bottom:12px"><select id="afPer" aria-label="الشخص"><option value="">كل ${GP[AF.g]}</option>${S.cfg.people[AF.g].map(p=>`<option value="${esc(p.id)}" ${AF.per===p.id?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
 </div>
  <div class="tbl scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${head.length}" class="empty">لا توجد سفريات بهذه الفلاتر</td></tr>`}</tbody></table></div>
- <div class="acts"><button class="btn" id="cpy">نسخ الجدول (للصق في Excel)</button>${LIVE?'<button class="btn" id="dl">تنزيل ملف CSV</button>':''}</div>
+ <div class="acts"><button class="btn" id="awa">📋 نسخ للواتساب</button><button class="btn" id="cpy">نسخ الجدول (للصق في Excel)</button>${LIVE?'<button class="btn" id="dl">تنزيل ملف CSV</button>':''}</div>
  <h2>ملخص ${GP[AF.g]} — ${mName(AF.mon)}</h2>
  <div class="tbl scroll"><table><thead><tr><th>الاسم</th><th>داخلي</th><th>خارجي</th><th>مبيت</th><th>أيام المبيت</th></tr></thead><tbody>${sum.map(({p,c})=>`<tr data-per="${esc(p.id)}"><td>${esc(p.n)}${p.off?' (موقوف)':''}</td><td class="n">${num(c.in)}</td><td class="n">${num(c.out)}</td><td class="n">${num(c.night)}</td><td class="n">${num(c.nd)}</td></tr>`).join('')}</tbody></table></div>
  <p class="note">اضغط على أي سفرية لعرضها أو تعديلها.</p>`}
@@ -259,6 +259,17 @@ function openForm(id){
  drawForm();$('sh').classList.add('on')}
 function skipsOf(){const o={p:[],t:[]};if(!F||F.id||F.nq)return o;for(const g of['p','t']){const q=queue(g,F.type),sel=q.filter(x=>F[g].has(x.id));if(sel.length){const li=q.indexOf(sel[sel.length-1]);o[g]=q.slice(0,li).filter(x=>!F[g].has(x.id)).map(x=>x.id)}}return o}
 const WHY=['اعتذار','إجازة','طبيعة المهمة','سبب آخر'];
+/* نص قائمة مهام للواتساب بنفس ترتيب العرض */
+function listText(arr,title){const L=[title||'🚗 المهام'];
+ for(const t of arr){L.push('','▪️ '+fmtS(t.date)+(t.type==='night'&&t.ret?' ← '+fmtS(t.ret):'')+' — '+TN[t.type]+': '+t.gov);
+  if((t.p||[]).length)L.push('مصور: '+t.p.map(id=>pName('p',id)).join('، '));
+  if((t.t||[]).length)L.push('فني: '+t.t.map(id=>pName('t',id)).join('، '));
+  const n=[t.src==='d'?'📋 من اليوميات':'',t.nq?'خارج الدور':'',skipText(t),t.note||''].filter(Boolean).join(' · ');if(n)L.push(n)}
+ return L.join('\n')}
+function monMs(){const m=today().slice(0,7),s=m+'-01',e=iso(new Date(+m.slice(0,4),+m.slice(5,7),0));return live().filter(t=>t.date<=e&&(t.ret||t.date)>=s).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created))}
+function monName(){return new Date(today().slice(0,7)+'-15T12:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}
+function recList(){const r=monMs();return r.length?r:live().sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created)).slice(0,8)}
+function archList(){const seen=new Set(),o=[];for(const x of archRows())if(!seen.has(x.t.id)){seen.add(x.t.id);o.push(x.t)}return o}
 function tripText(t){
  const d=s=>new Date(s+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const L=['مهمة '+TN[t.type]+' ('+TS[t.type]+')','التاريخ: '+d(t.date)];
@@ -377,6 +388,8 @@ document.addEventListener('click',e=>{
   case'qsv':{const[g,ty]=QS.split('-');const before=queue(g,ty).map(x=>x.id);if(before.join()===QE.o.join()){toast('لم يتغير الترتيب');break}
    const lid=uid();(S.logs=S.logs||{})[lid]={id:lid,qk:QS,before,after:QE.o.slice(),by:SYNC.name||SYNC.user||'',at:new Date().toISOString()};
    S.cfg.base[QS]={order:QE.o.slice(),date:today(),at:new Date().toISOString()};QE=null;save();render();toast('تم حفظ ترتيب '+GP[g]+' — '+TN[ty]);break}
+  case'lwa':copy(listText(recList(),monMs().length?'🚗 مهام '+monName()+' (حتى '+fmtS(today())+')':'🚗 آخر المهام'));break;
+  case'awa':copy(listText(archList(),'🚗 أرشيف المهام'+(AF.mon?' — '+new Date(AF.mon+'-15T12:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'}):'')));break;
   case'cpy':navigator.clipboard.writeText(tsv('\t')).then(()=>toast('تم النسخ'),()=>toast('تعذر النسخ'));break;
   case'dl':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+tsv(',')],{type:'text/csv'}));a.download='سفريات-'+GP[AF.g]+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);break}
   case'rst':confirmBox('إرجاع البيانات كما جاءت من Table Notes؟ ستُحذف أي مهام جرّبتها.',()=>{S=realState();rawSave();closeSh();QE=null;render()});break;

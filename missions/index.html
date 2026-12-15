@@ -124,7 +124,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.3.0';
+const APP_V='1.3.1';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -268,6 +268,11 @@ function listText(arr,title){const L=[title||'🚗 المهام'];
  return L.join('\n')}
 function monMs(){const m=today().slice(0,7),s=m+'-01',e=iso(new Date(+m.slice(0,4),+m.slice(5,7),0));return live().filter(t=>t.date<=e&&(t.ret||t.date)>=s).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created))}
 function monName(){return new Date(today().slice(0,7)+'-15T12:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'})}
+function archText(){const r=archRows(),night=AF.ty==='night',mn=AF.mon?new Date(AF.mon+'-15T12:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'}):'';
+ const L=['🚗 أرشيف المهام'+(mn?' — '+mn:''),GP[AF.g]+' · '+(AF.ty==='all'?'الكل':TN[AF.ty])+(AF.per?' · '+pName(AF.g,AF.per):'')+' · عدد: '+num(r.length),''];
+ r.forEach((x,i)=>{const tag=(x.t.nq?' (خارج الدور)':'')+(x.t.skip&&(x.t.skip.p.length||x.t.skip.t.length)?' (تجاوز)':'');
+  L.push(num(i+1)+'. '+x.n+' — '+fmtL(x.t.date)+(night||x.t.type==='night'&&x.t.ret?' ← '+fmtL(x.t.ret)+' ('+num(days(x.t.date,x.t.ret))+' يوم)':'')+(night?'':' — '+TN[x.t.type])+' — '+x.t.gov+tag)});
+ if(!r.length)L.push('لا توجد مهام');return L.join('\n')}
 function recList(){const r=monMs();return r.length?r:live().sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created)).slice(0,8)}
 function archList(){const seen=new Set(),o=[];for(const x of archRows())if(!seen.has(x.t.id)){seen.add(x.t.id);o.push(x.t)}return o}
 function tripText(t){
@@ -389,7 +394,7 @@ document.addEventListener('click',e=>{
    const lid=uid();(S.logs=S.logs||{})[lid]={id:lid,qk:QS,before,after:QE.o.slice(),by:SYNC.name||SYNC.user||'',at:new Date().toISOString()};
    S.cfg.base[QS]={order:QE.o.slice(),date:today(),at:new Date().toISOString()};QE=null;save();render();toast('تم حفظ ترتيب '+GP[g]+' — '+TN[ty]);break}
   case'lwa':copy(listText(recList(),monMs().length?'🚗 مهام '+monName()+' (حتى '+fmtS(today())+')':'🚗 آخر المهام'));break;
-  case'awa':copy(listText(archList(),'🚗 أرشيف المهام'+(AF.mon?' — '+new Date(AF.mon+'-15T12:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'}):'')));break;
+  case'awa':copy(archText());break;
   case'cpy':navigator.clipboard.writeText(tsv('\t')).then(()=>toast('تم النسخ'),()=>toast('تعذر النسخ'));break;
   case'dl':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+tsv(',')],{type:'text/csv'}));a.download='سفريات-'+GP[AF.g]+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);break}
   case'rst':confirmBox('إرجاع البيانات كما جاءت من Table Notes؟ ستُحذف أي مهام جرّبتها.',()=>{S=realState();rawSave();closeSh();QE=null;render()});break;

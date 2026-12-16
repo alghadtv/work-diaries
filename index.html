@@ -95,6 +95,14 @@ details.inf summary{cursor:pointer;font-weight:700;list-style:none}details.inf[o
 
 html,body{overflow-x:clip}header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yrs{display:flex;align-items:center;flex:none}.yrs b{font-size:17px}
 .dhd .dd{font-size:15px;color:var(--ink)}
+
+.elist{display:flex;flex-direction:column;gap:6px}.erow{display:flex;align-items:center;gap:10px;text-align:right;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;font:inherit;color:inherit}
+.erow img,.eav{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}.eav{display:grid;place-items:center;background:var(--chip);color:var(--pri);font-weight:700}.eav.big{width:72px;height:72px;font-size:28px}
+.ein{flex:1;display:flex;flex-direction:column}.ein small{color:var(--mut)}.ebad{background:var(--badbg);color:var(--bad);border-radius:10px;padding:2px 8px;font-size:13px;font-weight:700}.ebad.x{background:var(--bad);color:#fff}.emis{color:var(--mut);font-size:12px}
+.ehd{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ehd img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--pri)}
+.ef{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.ef span{color:var(--mut);font-size:14px}.ef b{text-align:left}
+.el{display:block;font-size:13px;color:var(--mut);margin-top:8px}.el input{margin-top:3px;color:var(--ink);width:100%;box-sizing:border-box}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
 </style>
 </head>
 <body>
@@ -119,8 +127,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const SL=[{k:'cam1',l:'كاميرا 1',p:'m'},{k:'cam2',l:'كاميرا 2',p:'m'},{k:'cam3',l:'كاميرا 3',p:'m'},{k:'cam4',l:'كاميرا 4',p:'m'},{k:'cam5',l:'كاميرا 5',p:'m'},{k:'sm',l:'ستوديو صباحي 9ص–5م',p:'m'},{k:'se',l:'ستوديو مسائي 5م–1ص',p:'e'},{k:'sn',l:'ستوديو مبيت 1ص–9ص (اليوم التالي)',p:'n'},{k:'inv1',l:'جرد معدات',p:'m'},{k:'inv2',l:'جرد عهدة',p:'m'},{k:'perm',l:'استخراج تصاريح',p:'m'},{k:'sb',l:'احتياطي stand by',p:'m'}];
-const OT=['inv1','inv2','perm','sb'];
+const SL=[{k:'cam1',l:'كاميرا 1',p:'m'},{k:'cam2',l:'كاميرا 2',p:'m'},{k:'cam3',l:'كاميرا 3',p:'m'},{k:'cam4',l:'كاميرا 4',p:'m'},{k:'cam5',l:'كاميرا 5',p:'m'},{k:'sm',l:'ستوديو صباحي 9ص–5م',p:'m'},{k:'se',l:'ستوديو مسائي 5م–1ص',p:'e'},{k:'sn',l:'ستوديو مبيت 1ص–9ص (اليوم التالي)',p:'n'},{k:'inv1',l:'جرد معدات',p:'m'},{k:'inv2',l:'جرد عهدة',p:'m'},{k:'perm',l:'استخراج تصاريح',p:'m'},{k:'sb',l:'احتياطي stand by',p:'m'},{k:'ox',l:'مهمة أخرى',p:'m'}];
+const OT=['inv1','inv2','perm','sb','ox'];
 const LT={a:'سنوية',e:'طارئة',s:'مرضية',c:'بدل راحة',m:'مهمة خارجية',u:'غير محددة'};
 const CAMS=['cam1','cam2','cam3','cam4','cam5'],XC=['cam3','cam4','cam5'];
 const KEY='shiftapp1';
@@ -168,7 +176,7 @@ function home(){
  $('hd').innerHTML=`<h1>يوميات التشغيل</h1><span class="yrs"><button class="ib" onclick="yr(-1)" aria-label="السنة السابقة">→</button><b>${S.y}</b><button class="ib" onclick="yr(1)" aria-label="السنة التالية">←</button></span><button class="ib" onclick="hMenu()" aria-label="القائمة">☰</button>`;
  let h='<div class="grid">';
  for(let m=1;m<=12;m++){const c=monthConf(m);h+=`<button class="mc${(S.y===new Date().getFullYear()&&m===new Date().getMonth()+1)?' cur':''}" onclick="openM(${m})"><b>شهر ${MN[m-1]} (${m})</b><span>${filled(m)} يوم مسجل</span>${(S.y===new Date().getFullYear()&&m===new Date().getMonth()+1)?'<br><span>● الشهر الحالي</span>':''}${c?`<br><span class="bad">${c} تعارض</span>`:''}</button>`}
- $('mn').innerHTML=h+'</div>';
+ $('mn').innerHTML=h+'</div><div id="eal"></div>';empBanner();
 }
 function yr(n){S.y+=n;save();home()}
 
@@ -200,7 +208,7 @@ function openM(m){try{lvFix()}catch(e){}
   const sbtn='flex:none;min-height:0;border:1px solid var(--line);border-style:solid;border-radius:8px;padding:4px 12px;font-size:13px';
   h+=`<div class="day${tod?' today':''}${x.lk?' lk':''}" id="d${d}">${hdr}
   ${[['m','صباحي',x.rm],['e','مسائي',x.re],['o','إجازة أسبوعية',S.staff.filter(n=>x.lv[n]!=='m'&&!x.rm.includes(n)&&!x.re.includes(n))]].filter(([k,l,a])=>k!=='o'||a.length).map(([k,l,a])=>`<div class="r"><label>${l}</label><button class="${a.length?'f':''}" onclick="dayStaff(${d},'${k}')">${a.length?a.map(n=>`<span class="nm ${k==='x'?'mx':k==='o'?'of':''}${x.cl.includes(n)?' cl':''}${k!=='o'&&prevSn(m,d).includes(n)?' nt':''}${(k==='m'||k==='e')&&useN(x,n)?' u'+Math.min(2,useN(x,n)):''}">${esc(n)}${k==='o'&&x.lv[n]?' ('+LT[x.lv[n]]+')':''}${x.cl.includes(n)?' ⚡':''}${k!=='o'?icN(n):''}</span>`).join(''):'＋'}</button></div>`).join('')}
-  ${SL.filter(s=>!OT.includes(s.k)&&slotUsed(x,s.k)).map(s=>{const ms=CAMS.includes(s.k)?x.mc[s.k]:[],mi=CAMS.includes(s.k)?x.mi[s.k]:[];const h=x[s.k].map(n=>esc(n)).join('، ')+(ms.length&&x[s.k].length?'، ':'')+ms.map(n=>`<span class="bad">${esc(n)} (${esc(x.gv[n]||'مهمة خارجية')}${x.mr[n]&&x.mr[n].nd>1?' · مبيت يوم '+(x.mr[n].i+1)+' من '+x.mr[n].nd:''})</span>`).join('، ')+(mi.length&&(x[s.k].length||ms.length)?'، ':'')+mi.map(n=>`<span style="color:#2e9e4f;font-weight:700">${esc(n)} (${esc(x.gi[n]||'مهمة داخلية')})</span>`).join('، ');const ct=CAMS.includes(s.k)?x.ct[s.k]:null;return row(s.k,s.l+(ct&&(ct.f||ct.t)?'<br><small>من '+tp8(ct)[0]+' إلى '+tp8(ct)[1]+'</small>':''),'x',h)+(CAMS.includes(s.k)&&camU(x,s.k)?odRow(d,x,s.k):'')}).join('')}${OT.some(k=>x[k].length)?row('oth','مهام أخرى','x',S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>`<div>${esc(n)}: ${OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join(' + ')}</div>`).join('')):''}
+  ${SL.filter(s=>!OT.includes(s.k)&&slotUsed(x,s.k)).map(s=>{const ms=CAMS.includes(s.k)?x.mc[s.k]:[],mi=CAMS.includes(s.k)?x.mi[s.k]:[];const h=x[s.k].map(n=>esc(n)).join('، ')+(ms.length&&x[s.k].length?'، ':'')+ms.map(n=>`<span class="bad">${esc(n)} (${esc(x.gv[n]||'مهمة خارجية')}${x.mr[n]&&x.mr[n].nd>1?' · مبيت يوم '+(x.mr[n].i+1)+' من '+x.mr[n].nd:''})</span>`).join('، ')+(mi.length&&(x[s.k].length||ms.length)?'، ':'')+mi.map(n=>`<span style="color:#2e9e4f;font-weight:700">${esc(n)} (${esc(x.gi[n]||'مهمة داخلية')})</span>`).join('، ');const ct=CAMS.includes(s.k)?x.ct[s.k]:null;return row(s.k,s.l+(ct&&(ct.f||ct.t)?'<br><small>من '+tp8(ct)[0]+' إلى '+tp8(ct)[1]+'</small>':''),'x',h)+(CAMS.includes(s.k)&&camU(x,s.k)?odRow(d,x,s.k):'')}).join('')}${OT.some(k=>x[k].length)?row('oth','مهام أخرى','x',S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>`<div>${esc(n)}: ${OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k,false,n)).join(' + ')}</div>`).join('')):''}
   ${Object.entries(x.lv).filter(([n,t])=>t!=='m').length+Object.keys(x.rc).length?row('lv','نوع الإجازة','x',[...Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>`<span>${esc(n)} (${LT[t]}${x.lr[n]?' '+x.lr[n].nd+' يوم':''})</span>`),...Object.entries(x.rc).map(([n,t])=>`<span style="color:#e08a00;font-weight:700">${esc(n)} (⚡ استدعاء من إجازة ${LT[t]||''} — يوم بدل راحة مستحق)</span>`)].join('، ')):''}
   ${x.note||NT[key]?`<div class="r"><label>ملاحظات</label><input id="nt${d}" value="${esc(x.note)}" onchange="note(${d},this.value)"></div>`:''}
   ${x.lk?'':`<div class="r"><button class="addb" onclick="addSh(${d})">＋ إضافة: كاميرا، ستوديو، مهمة، إجازة، ملاحظة</button></div>`}
@@ -221,7 +229,7 @@ function stepDay(k,fromX){const c=document.querySelector('#mn .day'),rm=matchMed
  c.style.transition='transform .2s ease-in, opacity .2s ease-in';c.style.transform=`translateX(${k>0?110:-110}%) rotate(${k>0?4:-4}deg)`;c.style.opacity='0';setTimeout(()=>stepGo(k),190)}
 function mMenu(){const it=[['عرض: '+(VM==='day'?'كل الأيام':'يوم بيوم'),'tgVM()'],['توليد تلقائي','genM()'],['الملخص','sum()'],['جدول الأرصدة','balView()'],['الروتة الأسبوعية','tplView()'],['تطبيق الروتة على الشهر','tplApplySh()'],['تصدير الشهر','exp()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['👥 الموظفون','staffSh()'],['⚙️ الإعدادات','setSh()']].filter((v,i,a)=>a.findIndex(w=>w[1]===v[1])===i);
  $('pn').innerHTML=`<h2>${MN[mo-1]} ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
-function hMenu(){const it=[['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['👥 الموظفون والأرصدة','staffSh()'],['جدول الأرصدة','balView()'],['⚙️ الإعدادات','setSh()']];
+function hMenu(){const it=[['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['🪪 ملفات الموظفين','empView()'],['👥 الموظفون والأرصدة','staffSh()'],['جدول الأرصدة','balView()'],['⚙️ الإعدادات','setSh()']];
  $('pn').innerHTML=`<h2>يوميات التشغيل — ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
 function dMenu(d){const lk=isLk(d),it=[['نسخ الروتة لأيام أخرى',`copySh(${d})`],['تصدير تكليفات اليوم',`dayExp(${d})`]];if(!lk)it.push(['إعادة تعيين اليوم',`dayReset(${d})`]);
  $('pn').innerHTML=`<h2>يوم ${d} ${MN[mo-1]}</h2><div class="mlist">${it.map(([l,f],i)=>`<button ${i===2?'style="color:var(--bad)"':''} onclick="closeSh();${f}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
@@ -264,7 +272,7 @@ function pickF(d,k){
  SH.title=ttl+' — يوم '+d+(k==='sn'?' (يبدأ 1ص من اليوم التالي، والمتاح حسب حالة اليوم التالي)':'');const nx=nxt(mo,d);const nwd=(new Date(S.y,mo-1,d).getDay()+1)%7,tn=S.tpl&&S.tpl[nwd],offN=n=>(nx.rm.length+nx.re.length?!(nx.rm.includes(n)||nx.re.includes(n)):false)&&!nx.cl.includes(n);SH.dis=k==='sn'?n=>!!nx.lv[n]:n=>!!x.lv[n];if(k==='sn')SH.disL=n=>nx.lv[n]?'إجازة '+LT[nx.lv[n]]+' غداً':'غير متاح';const pl=k==='sn'?[...nx.re,...nx.rm]:k==='se'?x.re:CAMS.includes(k)||OT.includes(k)?[...x.rm,...x.re]:k==='sm'?x.rm:null;if(pl&&pl.length){SH.pool=pl;SH.hint=k==='sn'?'يعرض موظفي الصباحي والمسائي في اليوم التالي':k==='se'?'يعرض موظفي المسائي لهذا اليوم':(CAMS.includes(k)||OT.includes(k))?'يعرض موظفي الصباحي والمسائي لهذا اليوم':'يعرض موظفي الصباحي لهذا اليوم'}else if(pl)SH.note=k==='sn'?'روتة اليوم التالي غير مخططة — خطّطها أولاً ليظهر مسائيّوه هنا':'حدد موظفي الصباحي أو المسائي أولاً لتظهر أسماؤهم هنا';
  if(k!=='sn'){SH.rx=x;SH.rd=d;SH.rk=k}
  if(CAMS.includes(k)){SH.cm=true;SH.mode=0;SH.qt='out';{const si=isoD(S.y,mo,d),OMR={...x.mr};SH.md={};SH.mdI={};SH.mdMid={};Object.entries(OMR).forEach(([n,r])=>{if(r.s===si)SH.mdI[n]=r.nd;else SH.mdMid[n]=r});SH.OMR=OMR;SH.si=si}SH.rr=[...x.rm,...x.re];mmLoad();SH.ms=[...x.mc[k]];SH.mi=[...x.mi[k]];SH.gi={...x.gi};SH.gv={...x.gv};SH.tm={...(x.ct[k]||{})};SH.dis=n=>{const t=x.lv[n];return SH.mode?!!(t&&t!=='m'):!!(t&&!SH.ms.includes(n))};const MSX=SH;SH.done=(s,ms,cl,gv,tm,mi,gi)=>{x[k]=s;x.ct=Object.assign({},x.ct,{[k]:tm||{}});x.mc[k]=ms||[];x.mi[k]=mi||[];x.gi=Object.assign({},x.gi,gi||{});{const ai=new Set(CAMS.flatMap(q=>x.mi[q]));Object.keys(x.gi).forEach(n=>{if(!ai.has(n))delete x.gi[n]})}x.gv=Object.assign({},x.gv,gv||{});const all=new Set(CAMS.flatMap(q=>x.mc[q]));Object.keys(x.gv).forEach(n=>{if(!all.has(n))delete x.gv[n]});ds(mo,d,x);msAfter(d,k,x,MSX);refresh()}}
- if(k==='sn'){SH.off=n=>offN(n);SH.offL='إجازة أسبوعية غداً';SH.offT='مبيت يبدأ 1ص في إجازة الغد — 8 ساعات عمل عادية، لا يُحسب بدل راحة';
+ if(k==='sn'){SH.off=n=>offN(n);SH.offL='إجازة أسبوعية غداً';SH.offT='استدعاء من إجازة الغد الأسبوعية — يُحسب له يوم بدل راحة';
   SH.done=s=>{const old=x.sn;x.sn=s;ds(mo,d,x);const t=new Date(S.y,mo-1,d+1),Y=t.getFullYear(),M=t.getMonth()+1,D=t.getDate(),y=dgY(Y,M,D),add=s.filter(n=>offN(n)&&!old.includes(n)),rem=old.filter(n=>!s.includes(n)&&y.cl.includes(n));
    if(add.length||rem.length){y.cl=[...y.cl.filter(n=>!rem.includes(n)),...add.filter(n=>!y.cl.includes(n))];y.re=[...y.re.filter(n=>!rem.includes(n)),...add.filter(n=>!y.re.includes(n)&&!y.rm.includes(n))];dsY(Y,M,D,y)}refresh()}}
  if(SL.some(s=>s.k===k))SH.useCnt=n=>useN(x,n,k)+(SH.sel.includes(n)?1:0)+((SH.ms||[]).includes(n)?1:0)+((SH.mi||[]).includes(n)?1:0);
@@ -441,7 +449,7 @@ function alA(n){const p=S.allow.p;return p&&p[n]!=null?+p[n]:S.allow.a}
 function setAl(i,v){const n=S.staff[i];S.allow.p={...(S.allow.p||{})};if(v===''||isNaN(+v))delete S.allow.p[n];else S.allow.p[n]=Math.max(0,+v);save();staffSh();toast('تم حفظ رصيد '+n)}
 function staffSh(){
  const y=yearLeave();
- let h=`<h2>الموظفون والأرصدة</h2><p style="margin:0 0 8px;color:var(--mut);font-size:13px">اكتب رصيد الإجازة السنوية لكل موظف حسب سنه ومدة عمله. الخانة الفارغة تأخذ الرصيد الافتراضي. بدل الراحة يُحسب تلقائيًا: كل استدعاء من الإجازة الأسبوعية، أو عمل في الإجازة الأسبوعية خلال مهمة، أو شيفتين في يوم واحد، أو عمل في إجازة رسمية = يوم بدل مستحق. مبيت الاستوديو وحده لا يُحسب.</p>
+ let h=`<h2>الموظفون والأرصدة</h2><p style="margin:0 0 8px;color:var(--mut);font-size:13px">اكتب رصيد الإجازة السنوية لكل موظف حسب سنه ومدة عمله. الخانة الفارغة تأخذ الرصيد الافتراضي. يوم العمل يبدأ 1:00ص، والشيفت الرسمي 8 ساعات؛ لذلك مبيت الاستوديو (1ص–9ص) هو شيفت اليوم التالي، ويُختار من روتته. بدل الراحة يُحسب تلقائيًا: كل استدعاء من الإجازة الأسبوعية (ومنه مبيت يقع في الإجازة الأسبوعية)، أو عمل في الإجازة الأسبوعية خلال مهمة، أو شيفتين في يوم واحد، أو عمل في إجازة رسمية = يوم بدل مستحق. المبيت في يوم عمل عادي هو شيفت ذلك اليوم ولا يُحسب بدلًا.</p>
  <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px">${S.staff.map((n,i)=>{const own=S.allow.p&&S.allow.p[n]!=null,al=alA(n),rest=al-y[n].a;return`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:${i?'1px solid var(--line)':'0'}"><div style="flex:1;min-width:0"><div>${esc(n)}</div><div style="font-size:12px;color:var(--mut)">سنوية: مستخدم ${y[n].a} · متبقي <b class="${rest<0?'bad':''}">${rest}</b></div><div style="font-size:12px;color:var(--mut)">بدل راحة: مستحق ${y[n].cl} · مستخدم ${y[n].c} · متبقي <b class="${y[n].cl-y[n].c<0?'bad':''}">${y[n].cl-y[n].c}</b></div></div><input type="number" min="0" inputmode="numeric" value="${own?S.allow.p[n]:''}" placeholder="${S.allow.a}" onchange="setAl(${i},this.value)" style="width:72px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center" aria-label="رصيد سنوية ${esc(n)}"><button class="btn" style="flex:none;padding:6px 10px" onclick="delS(${i})" aria-label="حذف">✕</button></div>`}).join('')}</div>
  <div class="r" style="padding:0 0 10px;border:0"><input id="ns" placeholder="اسم موظف جديد"><button class="btn p" style="flex:none" onclick="addS()">إضافة</button></div>
  <div class="r" style="padding:0 0 10px;border:0"><label>الرصيد الافتراضي للسنوية</label><input type="number" value="${S.allow.a}" onchange="S.allow.a=+this.value;save();staffSh()"></div>
@@ -463,7 +471,7 @@ function rows(){
  const cs=CAMS.filter(k=>!['cam4','cam5'].includes(k)||Array.from({length:N},(_,i)=>dg(mo,i+1)).some(x=>camU(x,k)));
  const o=[['م','اليوم','التاريخ','صباحي','مسائي',...cs.map(k=>'كاميرا '+k.slice(3)),'ستوديو صباحي','ستوديو مسائي','ستوديو مبيت','الإجازات','ملاحظات','مهام أخرى']];
  for(let d=1;d<=N;d++){const x=dg(mo,d),dt=new Date(S.y,mo-1,d);
-  o.push([d,WD[dt.getDay()],d+' '+MEN[mo-1],x.rm.join(' '),x.re.join(' '),...cs.map(k=>cc(x,k)),x.sm.join(' '),x.se.join(' '),x.sn.join(' '),Object.entries(x.lv).map(([n,t])=>lvShort(x,n,t,d)).join(' | '),x.note,S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k)).join('+')).join(' | ')]);}
+  o.push([d,WD[dt.getDay()],d+' '+MEN[mo-1],x.rm.join(' '),x.re.join(' '),...cs.map(k=>cc(x,k)),x.sm.join(' '),x.se.join(' '),x.sn.join(' '),Object.entries(x.lv).map(([n,t])=>lvShort(x,n,t,d)).join(' | '),x.note,S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k,false,n)).join('+')).join(' | ')]);}
  return o;
 }
 function exp(){
@@ -602,7 +610,7 @@ function dayTxt(d){
  CAMS.forEach((k,i)=>{const a=[...x[k],...x.mc[k].map(n=>n+' ('+(x.gv[n]||'مهمة خارجية')+')'),...x.mi[k].map(n=>n+' (مهمة داخلية'+(x.gi[n]?' — '+x.gi[n]:'')+')')];if(a.length){const t=tmRaw(x,k),L=['كاميرا '+(i+1)+': '+a[0]],rest=a.slice(1);if(t)L.push('\u200F'+t+(rest.length?'   '+rest.shift():''));rest.forEach(n=>L.push(pad+n));bl.push(L.join('\n'))}});
  const st=[['sm','ستوديو صباحي'],['se','ستوديو مسائي'],['sn','ستوديو مبيت']].map(([k,l])=>blk(l,x[k])).filter(Boolean);
  if(st.length)bl.push(st.join('\n'));
- {const ot=S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k,true)).join(' + '));if(ot.length)bl.push('مهام أخرى:\n'+ot.join('\n'))}
+ {const ot=S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>n+': '+OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k,true,n)).join(' + '));if(ot.length)bl.push('مهام أخرى:\n'+ot.join('\n'))}
  {const lv=Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>lvTxt(x,n,t));if(lv.length)bl.push(blk('إجازات',lv))}
  if(x.note&&x.note.trim())bl.push('ملاحظات: '+x.note.trim());
  return ['تكليفات مكتب القاهرة ليوم '+WD[dt.getDay()]+' تاريخ '+S.y+'/'+mo+'/'+d,...bl.flatMap(b=>[sp,b])].join('\n')}
@@ -622,10 +630,10 @@ let OS=null;
 function otSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}OS={d,x:JSON.parse(JSON.stringify(dg(mo,d))),k:OT[0]};OS.x.ot=OS.x.ot||{};osDraw()}
 function osDraw(){const x=OS.x,L=k=>SL.find(s=>s.k===k).l,base=[...new Set([...x.rm,...x.re])],pool=base.length?base:S.staff;
  const rows=S.staff.map((n,i)=>{const has=OT.some(k=>x[k].includes(n));if(!pool.includes(n)&&!has)return '';if(x.lv[n]&&!has)return '';const u=useN(x,n);
-  return `<div class="dl"><b class="${u?'nm u'+Math.min(2,u):''}" style="background:none;border:0;padding:0;margin:0 0 6px;font-size:16px">${esc(n)}</b><div class="ch" style="margin:0">${OT.map(k=>`<button class="${x[k].includes(n)?'s':''}" onclick="osT(${i},'${k}')">${L(k)}</button>`).join('')}</div></div>`}).join('');
+  return `<div class="dl"><b class="${u?'nm u'+Math.min(2,u):''}" style="background:none;border:0;padding:0;margin:0 0 6px;font-size:16px">${esc(n)}</b><div class="ch" style="margin:0">${OT.map(k=>`<button class="${x[k].includes(n)?'s':''}" onclick="osT(${i},'${k}')">${L(k)}</button>`).join('')}</div>${x.ox.includes(n)?`<input placeholder="اكتب المهمة، مثال: تسجيل صوت — مدينة الإنتاج الإعلامي" style="margin-top:8px;width:100%" value="${esc((x.otx||{})[n]||'')}" oninput="OS.x.otx={...(OS.x.otx||{}),[S.staff[${i}]]:this.value}">`:''}</div>`}).join('');
  $('pn').innerHTML=`<h2>مهام أخرى — يوم ${OS.d}</h2><p style="margin:0 0 10px;color:var(--mut);font-size:13px">اختر لكل موظف خياراً أو أكثر</p><div class="dl"><b>توقيت بداية المهمة (اختياري)</b>${OT.map(k=>`<div class="r" style="padding:3px 0;border:0"><label style="width:auto;flex:1">${L(k)}</label><input type="time" style="width:auto" value="${x.ot[k]||''}" onchange="OS.x.ot['${k}']=this.value"></div>`).join('')}</div>${rows}<div class="bar"><button class="btn p" onclick="osOk()">حفظ</button><button onclick="closeSh()">إلغاء</button></div>`;$('sh').classList.add('on')}
 function osT(i,k){const n=S.staff[i],x=OS.x;x[k]=x[k].includes(n)?x[k].filter(v=>v!==n):[...x[k],n];osDraw()}
-function osOk(){ds(mo,OS.d,OS.x);closeSh();OS=null;refresh()}
+function osOk(){{const o=OS.x.otx||{},k={};OS.x.ox.forEach(n=>{const v=(o[n]||'').trim();if(v)k[n]=v});if(Object.keys(k).length)OS.x.otx=k;else delete OS.x.otx}ds(mo,OS.d,OS.x);closeSh();OS=null;refresh()}
 let AK=[];
 function ask(msg,bt){AK=bt;$('pn').innerHTML=`<h2>تأكيد</h2><p style="margin:0 0 14px">${esc(msg)}</p><div class="bar">${bt.map((b,i)=>`<button class="btn ${i===0?'p':''}" onclick="askGo(${i})">${esc(b[0])}</button>`).join('')}</div>`;$('sh').classList.add('on')}
 function askGo(i){const f=AK[i][1];closeSh();if(f)f()}
@@ -721,7 +729,7 @@ function empTxt(m,n){const o=mstat(m)[n],N=dim(m),lab=k=>SL.find(s=>s.k===k).l,L
   CAMS.forEach((k,i)=>{if(x[k].includes(n))it.push('كاميرا '+(i+1)+tmx(x,k));if(x.mi[k].includes(n))it.push('مهمة داخلية'+(x.gi[n]?' ('+x.gi[n]+')':''));if(x.mc[k].includes(n))it.push('مهمة خارجية ('+(x.gv[n]||'')+')')});
   ['sm','se'].forEach(k=>{if(x[k].includes(n))it.push(lab(k))});
   if(x.sn.includes(n))it.push('مبيت (1ص من اليوم التالي)');
-  OT.forEach(k=>{if(x[k].includes(n))it.push(otL(x,k,true))});
+  OT.forEach(k=>{if(x[k].includes(n))it.push(otL(x,k,true,n))});
   if(x.lv[n])it.push('إجازة '+LT[x.lv[n]]);
   if(!it.length&&(x.rm.includes(n)||x.re.includes(n)))it.push((x.rm.includes(n)?'صباحي':'مسائي')+' — بلا مهمة');
   if(x.cl.includes(n))it.push('(استدعاء طارئ)');
@@ -796,7 +804,7 @@ async function savePdf(fname,items){let dl=null;try{dl=await claude.use('downloa
  try{const pages=items.flatMap(([ti,r])=>cvTable(ti,r));await dl.save({filename:fname,data:pdfFrom(pages)});toast('تم تجهيز ملف PDF')}catch(e){if(!(e&&e.code==='declined'))toast('تعذر حفظ PDF: '+((e&&(e.code||e.message))||e))}}
 function sumPrint(){savePdf('summary-'+S.y+'-'+mo+'.pdf',sumTables(mo))}
 function prt(){savePdf('shifts-'+S.y+'-'+mo+'.pdf',[['يوميات تشغيل شهر '+MN[mo-1]+' '+S.y,rows()]])}
-function otL(x,k,ar){const t=x.ot&&x.ot[k];return SL.find(s=>s.k===k).l+(t?' (من '+(ar?arD(arT(t)):t)+')':'')}
+function otL(x,k,ar,n){const t=x.ot&&x.ot[k];return (k==='ox'&&n&&x.otx&&x.otx[n]?x.otx[n]:SL.find(s=>s.k===k).l)+(t?' (من '+(ar?arD(arT(t)):t)+')':'')}
 async function wordX(){
  if(!window.JSZip){toast('تعذر تحميل مكتبة Word');return}
  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
@@ -848,9 +856,9 @@ function bdlDay(m,d,x){const r={},wd=new Date(S.y,m-1,d).getDay(),hol=isHol(S.y,
  S.staff.forEach(n=>{if(r[n]||x.lv[n])return;if((x.rm.includes(n)&&x.re.includes(n))||twoSh(x,n))r[n]={k:'d',r:'شيفتين في يوم واحد'}});
  Object.keys(r).forEach(n=>{if(x.cl.includes(n)||wkOff(n,wd)||hol){r[n].w=2;r[n].r+=' في '+(hol?'إجازة رسمية':'الإجازة الأسبوعية')+' (يومان)'}});
  Object.entries(x.rc||{}).forEach(([n,t])=>{if(!r[n]&&S.staff.includes(n))r[n]={k:'c',r:'استدعاء أثناء إجازة '+(LT[t]||'')}});
- S.staff.forEach(n=>{if(r[n]||x.lv[n])return;const work=useN(x,n,'sn')>0;if(p.includes(n)&&!work)return;
+ S.staff.forEach(n=>{if(r[n]||x.lv[n])return;const work=useN(x,n,'sn')>0;if(p.includes(n)&&!work&&!x.cl.includes(n))return;
   const ms=CAMS.some(k=>x.mc[k].includes(n)||x.mi[k].includes(n));
-  if(x.cl.includes(n)||offWork(x,n,S.y,m,d,wd))r[n]={k:'c',r:hol?'عمل في إجازة رسمية ('+holName(S.y,m,d)+')':ms?'عمل في الإجازة الأسبوعية خلال مهمة':'استدعاء من الإجازة الأسبوعية'}});
+  if(x.cl.includes(n)||offWork(x,n,S.y,m,d,wd))r[n]={k:'c',r:hol?'عمل في إجازة رسمية ('+holName(S.y,m,d)+')':ms?'عمل في الإجازة الأسبوعية خلال مهمة':p.includes(n)&&!work?'مبيت (1ص–9ص) في الإجازة الأسبوعية — استدعاء':'استدعاء من الإجازة الأسبوعية'}});
  return r}
 function balData(){const o={};S.staff.forEach(n=>o[n]={a:[],e:[],s:[],c:[],b:[]});
  for(let m=1;m<=12;m++)for(let d=1;d<=dim(m);d++){const x=dg(m,d),wd=new Date(S.y,m-1,d).getDay();
@@ -874,7 +882,78 @@ function balBd(i){const n=S.staff[i],B=balData()[n],q=yearLeave()[n];
  $('pn').innerHTML=`<h2>بدل الراحة — ${esc(shn(n))} ${S.y}</h2>${q.bco?`<p style="margin:0 0 4px;color:var(--mut)">منها ${q.bco} مرحّلة من ${S.y-1}</p>`:''}<p style="margin:0 0 8px">مستحق <b>${q.cl}</b> · مستخدم <b>${q.c}</b> · المتبقي <b class="${q.cl-q.c<0?'bad':''}">${q.cl-q.c}</b></p><div class="sc"><table><tr><th>التاريخ</th><th>السبب</th></tr>${B.b.map(([d,r])=>`<tr><td>${d}/${S.y}</td><td style="white-space:normal">${esc(r)}</td></tr>`).join('')||'<tr><td colspan="2">لا يوجد</td></tr>'}</table></div>${B.c.length?`<p style="margin:10px 0 4px">أيام البدل المأخوذة: ${esc(rngTxt(B.c))}</p>`:''}<div class="bar" style="margin-top:10px"><button onclick="balView()">رجوع</button></div>`;$('sh').classList.add('on')}
 function balTxt(){const r=balRows(),L=['جدول الأرصدة — '+S.y+' — مكتب القاهرة','============'];
  r.slice(1).forEach(x=>{L.push(x[0]+'. '+x[1],'سنوي: '+x[2]+' | بدل راحة: '+x[3]+' | طارئة: '+x[4]+' | مرضي: '+x[5]);if(x[6]!=='—')L.push(x[6]);L.push('------------')});return L.join('\n')}
-const APPV='1.9.4';
+/* ===== ملفات الموظفين (بيانات خاصة — للمالك والمحررين فقط) ===== */
+const EF=[['ar','الاسم الكامل (كما في البطاقة)','text'],['en','الاسم بالإنجليزية','text'],['job','الوظيفة','text'],['no','رقم الموظف','text'],['ph','رقم الهاتف','tel'],['em','البريد الإلكتروني','email'],['nat','الجنسية','text'],['nid','الرقم القومي','text'],['nidx','تاريخ انتهاء البطاقة','date'],['pp','رقم جواز السفر','text'],['ppx','تاريخ انتهاء الجواز','date'],['nt','ملاحظات','text']];
+const EK=[['photo','صورة شخصية',420],['idf','البطاقة — الوجه',1400],['idb','البطاقة — الظهر',1400],['pass','جواز السفر',1400]];
+let SI=null,SIL=false;const SFC={};
+const eLive=()=>!!(window.SYNC&&SYNC.on&&SESS);
+const eOK=()=>!(window.SYNC&&SYNC.on&&SYNC.ro);
+async function siLoad(force){if(SI&&!force)return SI;SIL=true;
+ if(eLive()){try{const r=await api('/rest/v1/staff_info?select=name,data');if(r.ok){SI={};(await r.json()).forEach(w=>SI[w.name]=w.data||{})}else SI=SI||{}}catch(e){SI=SI||{}}}
+ else{try{SI=JSON.parse(localStorage.getItem('yw_si')||'{}')}catch(e){SI={}}}
+ SIL=false;return SI}
+async function siSave(n,d){SI[n]=d;
+ if(eLive()){const r=await api('/rest/v1/staff_info?on_conflict=name',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{name:n,data:d,updated_at:new Date().toISOString(),updated_by:SESS.uid}])});if(!r.ok)throw new Error('save '+r.status)}
+ else{try{localStorage.setItem('yw_si',JSON.stringify(SI))}catch(e){throw new Error('مساحة التخزين ممتلئة')}}}
+async function sfGet(n,k){const key=n+'|'+k;if(SFC[key]!==undefined)return SFC[key];
+ if(eLive()){try{const r=await api('/rest/v1/staff_files?select=data&name=eq.'+encodeURIComponent(n)+'&kind=eq.'+k);const a=r.ok?await r.json():[];SFC[key]=a[0]?a[0].data:''}catch(e){return ''}}
+ else{try{SFC[key]=(JSON.parse(localStorage.getItem('yw_sf')||'{}'))[key]||''}catch(e){SFC[key]=''}}
+ return SFC[key]}
+async function sfSave(n,k,data){const key=n+'|'+k;SFC[key]=data;
+ if(eLive()){const r=await api('/rest/v1/staff_files?on_conflict=name,kind',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{name:n,kind:k,data,updated_at:new Date().toISOString(),updated_by:SESS.uid}])});if(!r.ok)throw new Error('file '+r.status)}
+ else{let o={};try{o=JSON.parse(localStorage.getItem('yw_sf')||'{}')}catch(e){}o[key]=data;try{localStorage.setItem('yw_sf',JSON.stringify(o))}catch(e){throw new Error('مساحة التخزين ممتلئة')}}}
+function imgShrink(file,max,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q||.82))};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('صورة غير صالحة'))};im.src=u})}
+const JB={'مصور':'مصور / Cameraman','فني':'فني / Cameraman Assistant'};const eJob=n=>n.startsWith('مصور')?JB['مصور']:n.startsWith('فني')?JB['فني']:'';const jOf=(n,d)=>JB[(d&&d.job)||'']||(d&&d.job)||eJob(n);
+function eDays(s){if(!s)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(s+'T00:00')-t)/864e5)}
+function eFd(s){if(!s)return '';const[a,b,c]=s.split('-');return c+'/'+b+'/'+a}
+async function empBanner(){if(!eOK())return;try{await siLoad()}catch(e){return}const a=empAlerts(),e=$('eal');if(!e||!a.length)return;e.innerHTML=`<button class="cf" style="display:block;width:100%;text-align:right;border:0;border-radius:12px;margin-top:12px;font:inherit" onclick="empView()">🪪 ${a.map(x=>esc(x.tx)).join('<br>')}</button>`}
+function empAlerts(){const o=[];if(!SI)return o;S.staff.forEach(n=>{const d=SI[n]||{},a=eDays(d.nidx),b=eDays(d.ppx);
+ if(a!==null&&a<=60)o.push({n,t:'id',d:a,tx:shn(n)+': '+(a<0?'البطاقة منتهية منذ '+(-a)+' يوم':'البطاقة تنتهي بعد '+a+' يوم')+' ('+eFd(d.nidx)+')'});
+ if(b!==null&&b<=180)o.push({n,t:'pp',d:b,tx:shn(n)+': '+(b<0?'الجواز منتهٍ منذ '+(-b)+' يوم':'الجواز ينتهي بعد '+b+' يوم')+' ('+eFd(d.ppx)+')'})});return o.sort((x,y)=>x.d-y.d)}
+async function empView(){if(!eOK()){toast('ملفات الموظفين للمالك والمحررين فقط');return}
+ $('pn').innerHTML='<h2>ملفات الموظفين</h2><p style="color:var(--mut)">جارٍ التحميل…</p>';$('sh').classList.add('on');
+ await siLoad(true);const al=empAlerts();
+ const rows=S.staff.map((n,i)=>{const d=SI[n]||{},miss=['nid','ph','no'].filter(k=>!d[k]).length,ab=al.filter(a=>a.n===n);
+  return `<button class="erow" onclick="empCard(${i})">${d.thumb?`<img src="${d.thumb}" alt="">`:`<span class="eav">${esc(shn(n).slice(0,1))}</span>`}<span class="ein"><b>${esc(shn(n))}</b><small>${esc(jOf(n,d))}${d.ph?' · '+esc(d.ph):''}</small></span>${ab.length?`<span class="ebad ${ab.some(a=>a.d<0)?'x':''}">⚠️ ${ab.length}</span>`:miss===3?'<span class="emis">بلا بيانات</span>':''}</button>`}).join('');
+ $('pn').innerHTML=`<h2>ملفات الموظفين</h2>${al.length?`<div class="cf" style="border-radius:10px;margin-bottom:10px">${al.map(a=>esc(a.tx)).join('<br>')}</div>`:''}<div class="elist">${rows}</div><div class="bar" style="margin-top:12px"><button class="btn p" onclick="permSh()">📄 طلب تصريح</button><button onclick="closeSh()">إغلاق</button></div><p style="margin:0;color:var(--mut);font-size:12px">هذه البيانات تظهر لك وللمحررين فقط، ولا تظهر لمن صلاحيته اطلاع.</p>`}
+async function empCard(i){const n=S.staff[i],d=(SI||{})[n]||{},row=(l,v,x,c)=>v?`<div class="ef"${c?` onclick="cpTxt('${esc(v)}')" style="cursor:pointer"`:''}><span>${l}</span><b ${x||''}>${esc(v)}${c?' <small style="color:var(--mut);font-weight:400">⧉</small>':''}</b></div>`:'';
+ const ph=(d.ph||'').replace(/[^\d+]/g,''),wa=ph.replace(/^\+/,'').replace(/^0/,'20');
+ const nx=eDays(d.nidx),px=eDays(d.ppx),xs=v=>v!==null&&v<=60?'class="bad"':'';
+ $('pn').innerHTML=`<div class="ecard"><div class="ehd">${d.thumb?`<img src="${d.thumb}" alt="" onclick="empImg(${i},'photo')">`:`<span class="eav big">${esc(shn(n).slice(0,1))}</span>`}<div><h2 style="margin:0">${esc(d.ar||shn(n))}</h2><div style="color:var(--mut)">${esc(jOf(n,d))}${d.no?' · رقم '+esc(d.no):''}</div></div></div>
+ ${ph?`<div class="bar"><a class="btn" href="tel:${ph}">📞 اتصال</a><a class="btn" href="https://wa.me/${wa}">💬 واتساب</a>${d.em?`<a class="btn" href="mailto:${esc(d.em)}">✉️ بريد</a>`:''}</div>`:''}
+ ${row('الاسم بالإنجليزية',d.en,'dir="ltr"')}${row('رقم الهاتف',d.ph,'dir="ltr"',1)}${row('البريد',d.em,'dir="ltr"',1)}${row('الجنسية',d.nat)}${row('الرقم القومي',d.nid,'dir="ltr"',1)}${d.nidx?row('انتهاء البطاقة',eFd(d.nidx)+(nx!==null&&nx<=60?(nx<0?' — منتهية':' — بعد '+nx+' يوم'):''),xs(nx)):''}${row('رقم الجواز',d.pp,'dir="ltr"',1)}${d.ppx?row('انتهاء الجواز',eFd(d.ppx)+(px!==null&&px<=180?(px<0?' — منتهٍ':' — بعد '+px+' يوم'):''),px!==null&&px<=180?'class="bad"':''):''}${row('ملاحظات',d.nt)}
+ <div class="ch" style="margin-top:10px">${EK.filter(k=>k[0]!=='photo').map(([k,l])=>`<button ${(d.has||{})[k]?'':'class="dis"'} onclick="empImg(${i},'${k}')">🖼️ ${l}</button>`).join('')}</div>
+ ${Object.keys(d).length?'':'<p style="color:var(--mut)">لا توجد بيانات بعد. اضغط «تعديل» لإضافتها.</p>'}
+ <div class="bar"><button class="btn p" onclick="empEdit(${i})">✎ تعديل</button><button onclick="empView()">رجوع</button></div></div>`;$('sh').classList.add('on')}
+async function empImg(i,k){const n=S.staff[i],l=EK.find(e=>e[0]===k)[1];$('pn').innerHTML=`<h2>${esc(shn(n))} — ${l}</h2><p style="color:var(--mut)">جارٍ التحميل…</p>`;
+ const src=await sfGet(n,k);$('pn').innerHTML=`<h2>${esc(shn(n))} — ${l}</h2>${src?`<img src="${src}" alt="${l}" style="width:100%;border-radius:10px;border:1px solid var(--line)">`:'<p>لا توجد صورة</p>'}<div class="bar" style="margin-top:10px">${src?`<button class="btn" onclick="empDl(${i},'${k}')">⬇️ حفظ الصورة</button>`:''}<button onclick="empCard(${i})">رجوع</button></div>`}
+async function empDl(i,k){const n=S.staff[i],src=await sfGet(n,k);if(!src)return;let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+ const b=await (await fetch(src)).blob(),fn=(shn(n)+'-'+k+'.jpg').replace(/\s+/g,'_');
+ if(dl){try{await dl.save({filename:fn,data:b});toast('تم الحفظ')}catch(e){}}else{const a=document.createElement('a');a.href=src;a.download=fn;a.click()}}
+let EE=null;
+function empEdit(i){const n=S.staff[i],d={...((SI||{})[n]||{})};d.job=jOf(n,d);if(!d.nat)d.nat='مصري';EE={i,n,d,f:{}};
+ $('pn').innerHTML=`<h2>تعديل بيانات ${esc(shn(n))}</h2><datalist id="jbl">${Object.values(JB).map(v=>`<option value="${v}">`).join('')}</datalist>${EF.map(([k,l,t])=>`<label class="el">${l}<input type="${t}" id="ef_${k}" ${k==='job'?'list="jbl"':''} value="${esc(d[k]||'')}" ${['en','ph','em','nid','pp','no'].includes(k)?'dir="ltr"':''} ${k==='nid'?'inputmode="numeric" maxlength="14"':''}></label>`).join('')}
+ <div class="dl" style="margin-top:8px"><b>الصور</b>${EK.map(([k,l])=>`<label class="el">${l} ${(d.has||{})[k]?'<small style="color:var(--ok)">✓ محفوظة — اختر صورة جديدة لاستبدالها</small>':''}<input type="file" accept="image/*" id="eimg_${k}" onchange="empPick('${k}',this)"></label>`).join('')}</div>
+ <div class="bar" style="margin-top:10px"><button class="btn p" id="esv" onclick="empOk()">حفظ</button><button onclick="empCard(${i})">إلغاء</button></div>`;$('sh').classList.add('on')}
+async function empPick(k,el){const f=el.files&&el.files[0];if(!f)return;const max=EK.find(e=>e[0]===k)[2];try{EE.f[k]=await imgShrink(f,max,k==='photo'?.85:.8);if(k==='photo')EE.thumb=await imgShrink(f,120,.8);toast('تم تجهيز الصورة')}catch(e){toast(e.message)}}
+async function empOk(){const {i,n,d}=EE;EF.forEach(([k])=>{const v=$('ef_'+k).value.trim();if(v)d[k]=v;else delete d[k]});
+ const b=$('esv');b.disabled=true;b.textContent='جارٍ الحفظ…';
+ try{d.has={...(d.has||{})};for(const k in EE.f){await sfSave(n,k,EE.f[k]);d.has[k]=1}if(EE.thumb)d.thumb=EE.thumb;await siSave(n,d);toast(d.nid&&!/^\d{14}$/.test(d.nid)?'تم الحفظ — تنبيه: الرقم القومي المصري 14 رقمًا':'تم حفظ بيانات '+shn(n));EE=null;empCard(i)}
+ catch(e){b.disabled=false;b.textContent='حفظ';toast('تعذر الحفظ: '+e.message)}}
+let PS=null;
+function permSh(){PS=PS||{sel:[],place:'',date:new Date().toISOString().slice(0,10),why:''};permDraw()}
+function permDraw(){const ch=S.staff.map((n,i)=>`<button class="${PS.sel.includes(n)?'s':''}" onclick="PS.sel=PS.sel.includes(S.staff[${i}])?PS.sel.filter(v=>v!==S.staff[${i}]):[...PS.sel,S.staff[${i}]];permDraw()">${esc(shn(n))}</button>`).join('');
+ $('pn').innerHTML=`<h2>📄 طلب تصريح</h2><p style="margin:0 0 6px;color:var(--mut);font-size:13px">اختر الفريق</p><div class="ch">${ch}</div>
+ <label class="el">الجهة أو المكان<input id="pp_pl" value="${esc(PS.place)}" oninput="PS.place=this.value"></label><label class="el">التاريخ<input type="date" id="pp_dt" value="${PS.date}" onchange="PS.date=this.value"></label><label class="el">الغرض (اختياري)<input id="pp_w" value="${esc(PS.why)}" oninput="PS.why=this.value"></label>
+ ${PS.sel.length?permPrev():''}
+ <div class="bar" style="margin-top:10px"><button class="btn p" ${PS.sel.length?'':'disabled'} onclick="cpTxt(permTxt())">💬 نسخ للواتساب</button><button class="btn" ${PS.sel.length?'':'disabled'} onclick="permWord()">Word</button><button class="btn" ${PS.sel.length?'':'disabled'} onclick="savePdf('permit-'+PS.date+'.pdf',[[permTitle(),permRows()]])">PDF</button><button onclick="empView()">رجوع</button></div>`;$('sh').classList.add('on')}
+function permTitle(){return 'طلب تصريح تصوير — قناة الغد'+(PS.place?' — '+PS.place:'')+' — '+eFd(PS.date)}
+function permRows(){const r=[['م','الاسم','الوظيفة','الرقم القومي','رقم الموظف','الهاتف']];PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};r.push([i+1,d.ar||shn(n),jOf(n,d),d.nid||'—',d.no||'—',d.ph||'—'])});return r}
+function permPrev(){const r=permRows(),miss=PS.sel.filter(n=>!((SI||{})[n]||{}).nid);return `<div class="sc" style="margin-top:8px"><table>${r.map((x,i)=>'<tr>'+x.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')}</table></div>${miss.length?`<p class="bad" style="font-size:13px;margin:6px 0 0">ناقص الرقم القومي: ${miss.map(shn).join('، ')}</p>`:''}`}
+function permTxt(){const L=['📄 '+permTitle()];if(PS.why)L.push('الغرض: '+PS.why);L.push('');PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};L.push((i+1)+'. '+(d.ar||shn(n))+' — '+(jOf(n,d)));if(d.nid)L.push('   الرقم القومي: '+d.nid);if(d.no)L.push('   رقم الموظف: '+d.no);if(d.ph)L.push('   الهاتف: '+d.ph)});return L.join('\n')}
+async function permWord(){const m0=mo;mo=+PS.date.slice(5,7);try{await sumWord([[permTitle(),permRows()]],'permit')}finally{mo=m0}}
+
+const APPV='1.10.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

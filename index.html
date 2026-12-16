@@ -941,19 +941,19 @@ async function empOk(){const {i,n,d}=EE;EF.forEach(([k])=>{const v=$('ef_'+k).va
  try{d.has={...(d.has||{})};for(const k in EE.f){await sfSave(n,k,EE.f[k]);d.has[k]=1}if(EE.thumb)d.thumb=EE.thumb;await siSave(n,d);toast(d.nid&&!/^\d{14}$/.test(d.nid)?'تم الحفظ — تنبيه: الرقم القومي المصري 14 رقمًا':'تم حفظ بيانات '+shn(n));EE=null;empCard(i)}
  catch(e){b.disabled=false;b.textContent='حفظ';toast('تعذر الحفظ: '+e.message)}}
 let PS=null;
-function permSh(){PS=PS||{sel:[],place:'',date:new Date().toISOString().slice(0,10),why:''};permDraw()}
+function permSh(){PS=PS||{sel:[],place:'',date:(()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')})(),why:''};permDraw()}
 function permDraw(){const ch=S.staff.map((n,i)=>`<button class="${PS.sel.includes(n)?'s':''}" onclick="PS.sel=PS.sel.includes(S.staff[${i}])?PS.sel.filter(v=>v!==S.staff[${i}]):[...PS.sel,S.staff[${i}]];permDraw()">${esc(shn(n))}</button>`).join('');
  $('pn').innerHTML=`<h2>📄 طلب تصريح</h2><p style="margin:0 0 6px;color:var(--mut);font-size:13px">اختر الفريق</p><div class="ch">${ch}</div>
  <label class="el">الجهة أو المكان<input id="pp_pl" value="${esc(PS.place)}" oninput="PS.place=this.value"></label><label class="el">التاريخ<input type="date" id="pp_dt" value="${PS.date}" onchange="PS.date=this.value"></label><label class="el">الغرض (اختياري)<input id="pp_w" value="${esc(PS.why)}" oninput="PS.why=this.value"></label>
  ${PS.sel.length?permPrev():''}
  <div class="bar" style="margin-top:10px"><button class="btn p" ${PS.sel.length?'':'disabled'} onclick="cpTxt(permTxt())">💬 نسخ للواتساب</button><button class="btn" ${PS.sel.length?'':'disabled'} onclick="permWord()">Word</button><button class="btn" ${PS.sel.length?'':'disabled'} onclick="savePdf('permit-'+PS.date+'.pdf',[[permTitle(),permRows()]])">PDF</button><button onclick="empView()">رجوع</button></div>`;$('sh').classList.add('on')}
 function permTitle(){return 'طلب تصريح تصوير — قناة الغد'+(PS.place?' — '+PS.place:'')+' — '+eFd(PS.date)}
-function permRows(){const r=[['م','الاسم','الوظيفة','الرقم القومي','رقم الموظف','الهاتف']];PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};r.push([i+1,d.ar||shn(n),jOf(n,d),d.nid||'—',d.no||'—',d.ph||'—'])});return r}
+function permRows(){const r=[['م','الاسم','الوظيفة','الرقم القومي','الهاتف','البريد الإلكتروني']];PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};r.push([i+1,d.ar||shn(n),jOf(n,d),d.nid||'—',d.ph||'—',d.em||'—'])});return r}
 function permPrev(){const r=permRows(),miss=PS.sel.filter(n=>!((SI||{})[n]||{}).nid);return `<div class="sc" style="margin-top:8px"><table>${r.map((x,i)=>'<tr>'+x.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')}</table></div>${miss.length?`<p class="bad" style="font-size:13px;margin:6px 0 0">ناقص الرقم القومي: ${miss.map(shn).join('، ')}</p>`:''}`}
-function permTxt(){const L=['📄 '+permTitle()];if(PS.why)L.push('الغرض: '+PS.why);L.push('');PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};L.push((i+1)+'. '+(d.ar||shn(n))+' — '+(jOf(n,d)));if(d.nid)L.push('   الرقم القومي: '+d.nid);if(d.no)L.push('   رقم الموظف: '+d.no);if(d.ph)L.push('   الهاتف: '+d.ph)});return L.join('\n')}
+function permTxt(){const L=['📄 '+permTitle()];if(PS.why)L.push('الغرض: '+PS.why);L.push('');PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};L.push((i+1)+'. '+(d.ar||shn(n))+' — '+(jOf(n,d)));if(d.nid)L.push('   الرقم القومي: '+d.nid);if(d.ph)L.push('   الهاتف: '+d.ph);if(d.em)L.push('   البريد: '+d.em)});return L.join('\n')}
 async function permWord(){const m0=mo;mo=+PS.date.slice(5,7);try{await sumWord([[permTitle(),permRows()]],'permit')}finally{mo=m0}}
 
-const APPV='1.10.1';
+const APPV='1.10.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

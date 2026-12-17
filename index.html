@@ -959,9 +959,13 @@ const VN=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ�
 const VNUM={'واحد':1,'واحده':1,'الاولي':1,'الاول':1,'اول':1,'اولي':1,'اتنين':2,'اثنين':2,'اثنان':2,'تنين':2,'التانيه':2,'الثانيه':2,'التاني':2,'الثاني':2,'تانيه':2,'ثانيه':2,'تلاته':3,'ثلاثه':3,'تلاتة':3,'التالته':3,'الثالثه':3,'التالت':3,'الثالث':3,'اربعه':4,'الرابعه':4,'الرابع':4,'خمسه':5,'الخامسه':5,'الخامس':5,'سته':6,'سبعه':7,'تمانيه':8,'ثمانيه':8,'تسعه':9,'عشره':10,'حداشر':11,'احداشر':11,'اتناشر':12,'اثناشر':12,'نص':30,'ربع':15};
 const vnum=w=>{if(w==null)return null;if(/^\d+$/.test(w))return +w;return VNUM[w]!=null?VNUM[w]:null};
 const VNW='(\\d+|'+Object.keys(VNUM).sort((a,b)=>b.length-a.length).join('|')+')';
-function vAliases(){const m={},cnt={};S.staff.forEach(n=>{const b=VN(shn(n)),w=b.split(' ').filter(t=>t.length>=3&&!['عبد','ابو'].includes(t));const al=new Set([b,b.replace(/ /g,''),...w]);m[n]=[...al];al.forEach(a=>cnt[a]=(cnt[a]||0)+1)});
- const out=[];Object.entries(m).forEach(([n,al])=>al.forEach(a=>{if(cnt[a]===1)out.push([a,n])}));return out.sort((a,b)=>b[0].length-a[0].length)}
-function vFindNames(t){const hits=[],used=[];vAliases().forEach(([a,n])=>{const re=new RegExp('(^| )[وبل]?'+a.replace(/ /g,' ?')+'(?= |$)','g');let r;while((r=re.exec(t))){const s=r.index+r[1].length,e=r.index+r[0].length;if(used.some(([x,y])=>s<y&&e>x))continue;used.push([s,e]);hits.push({n,s,e})}});return hits.sort((a,b)=>a.s-b.s)}
+const VNOT={'علي':1};/* أسماء تشبه كلمات عادية: لا تُقبل وحدها، يلزم الاسم الكامل أو اسم العائلة */
+function vAliases(){const m={},cnt={};S.staff.forEach(n=>{const b=VN(shn(n)),w=b.split(' ').filter(t=>t.length>=3&&!['عبد','ابو','علي'].includes(t));const al=new Set([b,b.replace(/ /g,''),...w]);m[n]=[...al];al.forEach(a=>cnt[a]=(cnt[a]||0)+1)});
+ const out=[];Object.entries(m).forEach(([n,al])=>al.forEach(a=>{if(cnt[a]===1&&!VNOT[a])out.push([a,n])}));return out.sort((a,b)=>b[0].length-a[0].length)}
+const VAMB={};const VVERB=/^(?:ضيف|اضف|ضيفي|حط|حطي|سجل|خلي|ضع|عين|شيل|امسح|احذف|الغي|اشطب|ازل|طلع|نزل|و)$/;
+function vFindNames(t){const hits=[],used=[];vAliases().forEach(([a,n])=>{const re=new RegExp('(^| )([وبل]?)'+a.replace(/ /g,' ?')+'(?= |$)','g');let r;while((r=re.exec(t))){const s=r.index+r[1].length,e=r.index+r[0].length;if(used.some(([x,y])=>s<y&&e>x))continue;
+ if(VAMB[a]){const pre=t.slice(0,s).trim().split(' ').pop()||'';if(r[2]!=='و'&&pre&&!VVERB.test(pre))continue}
+ used.push([s,e]);hits.push({n,s,e})}});return hits.sort((a,b)=>a.s-b.s)}
 function vTime(seg,key,needP){const P='(ص|صباحا|الصبح|صبح|الصباح|م|مساء|مساءا|بالليل|الليل|ليلا|بليل|العصر|عصر|الظهر|ظهر|بعد الظهر|المغرب)';
  const re=new RegExp('(?:^| )'+(key?key+' ?':'')+'(?:الساعه )?'+VNW+'(?:(?: ?: ?| و ?)'+VNW+')?'+(needP?' ?'+P:'(?: ?'+P+')?')+'(?= |$)');const r=seg.match(re);if(!r)return null;let h=vnum(r[1]),mi=r[2]?vnum(r[2]):0;if(h==null||h>24)return null;if(mi==null||mi>59)mi=0;const p=r[3]||'';
  if(/^(م|مساء|مساءا|العصر|عصر|المغرب|بعد الظهر)$/.test(p)){if(h<12)h+=12}else if(/(ليل)/.test(p)){if(h>=6&&h<12)h+=12;else if(h===12)h=0}else if(/(الظهر|ظهر)$/.test(p)){if(h<6)h+=12}else if(/(ص|صباحا|الصبح|صبح|الصباح)$/.test(p)){if(h===12)h=0}else if(!p){if(h>=1&&h<=6)h+=12}
@@ -1007,16 +1011,14 @@ function vWarn(d,a){const x=dg(mo,d),w=[];if(a.rm||a.lv)return w;if(x.lv[a.n]&&x
  if(a.mt&&!a.k?.startsWith('cam'))w.push('نوع المهمة يُطبَّق على الكاميرات فقط');return w}
 let VC=null;
 function voiceSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}VC={d,txt:'',acts:[],on:{},bad:[]};vDraw()}
-function vPos(){let t=0;try{t=localStorage.getItem('v_top')==='1'}catch(e){}return t}
-function vFlip(){const t=!vPos();try{localStorage.setItem('v_top',t?'1':'0')}catch(e){}vDraw()}
-function vDraw(){const {d}=VC,SR=window.SpeechRecognition||window.webkitSpeechRecognition,top=vPos();$('sh').classList.add('vc');$('sh').classList.toggle('vt',top);
- $('pn').innerHTML=`<div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">🎤 أمر صوتي — يوم ${d}</h2><button onclick="vFlip()" aria-label="تحريك النافذة" style="padding:6px 12px">${top?'⬇️ للأسفل':'⬆️ للأعلى'}</button></div>
+function vDraw(){const {d}=VC,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ $('pn').innerHTML=`<h2>🎤 أمر صوتي — يوم ${d}</h2>
  ${SR?`<button class="btn p" id="vmic" style="width:100%;padding:14px;font-size:18px" onclick="vListen()">${VC.rec?'⏹ إيقاف':'🎤 اضغط وتكلم'}</button>`:'<p style="color:var(--mut);font-size:13px;margin:0">المتصفح لا يدعم الميكروفون هنا — استخدم ميكروفون لوحة المفاتيح داخل المربع.</p>'}
  <textarea id="vtx" rows="3" style="width:100%;margin-top:10px;box-sizing:border-box;font:inherit" placeholder="مثال: جمال الشيخ كاميرا 1 من 9ص مهمة داخلية العاصمة" oninput="VC.txt=this.value">${esc(VC.txt)}</textarea>
  <div class="bar" style="margin-top:6px"><button class="btn" onclick="vUnderstand()">فهم الأمر</button><button onclick="closeSh()">إغلاق</button></div>
  ${VC.acts.length||VC.bad.length?`<div class="dl" style="margin-top:10px"><b>سأنفّذ:</b>${VC.acts.map((a,i)=>{const w=vWarn(d,a);return `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)"><input type="checkbox" ${VC.on[i]?'checked':''} onchange="VC.on[${i}]=this.checked" style="width:auto;margin-top:4px"><span>${esc(vDesc(a))}${w.length?`<br><small class="bad">⚠️ ${esc(w.join('، '))}</small>`:''}</span></label>`}).join('')}${VC.bad.map(b=>`<div class="bad" style="font-size:13px;padding:4px 0">✗ ${esc(b)}</div>`).join('')}</div>
  ${VC.acts.length?`<div class="bar" style="margin-top:8px"><button class="btn p" onclick="vRun()">✓ تأكيد وتنفيذ</button></div>`:''}`:''}
- <details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>أمثلة</summary>جمال كاميرا 1 من 9ص مهمة داخلية العاصمة<br>بيتر كاميرا 2 من 5 م<br>حسام ستوديو مبيت · مكي ستوديو مسائي<br>علي احتياطي من 11 بالليل<br>وليد إجازة سنوية 3 أيام<br>عرسان مهمة مبيت 3 أيام العريش كاميرا 3<br>شيل يحيى من كاميرا 2<br>جمال كاميرا 1 وبيتر كاميرا 2</details>`;
+ <details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>أمثلة</summary>جمال كاميرا 1 من 9ص مهمة داخلية العاصمة<br>بيتر كاميرا 2 من 5 م<br>حسام ستوديو مبيت · مكي ستوديو مسائي<br>علي عبد العزيز احتياطي من 11 بالليل<br>وليد إجازة سنوية 3 أيام<br>عرسان مهمة مبيت 3 أيام العريش كاميرا 3<br>شيل يحيى من كاميرا 2<br>جمال كاميرا 1 وبيتر كاميرا 2</details>`;
  $('sh').classList.add('on')}
 function vListen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;if(VC.rec){try{VC.rec.stop()}catch(e){}return}
  const r=new SR();r.lang='ar-EG';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;VC.rec=r;const base=VC.txt?VC.txt+' ':'';
@@ -1040,7 +1042,7 @@ function vRun(){const d=VC.d,acts=VC.acts.filter((a,i)=>VC.on[i]);if(!acts.lengt
  acts.filter(a=>a.lv).forEach(a=>{leaveSh(d);const i=S.staff.indexOf(a.n),x=dg(mo,d),has=x.lv[a.n]&&x.lv[a.n]!=='m';if(a.rm){if(has){LS.p(i);LS.ok();n++}else closeSh();return}LS.t(a.lv);LS.n(a.nd||1);if(has)LS.p(i);LS.p(i);LS.ok();n++});
  }catch(e){errs.push(e.message)}
  closeSh();refresh();toast(errs.length?'تم '+n+' — تعذر: '+errs.join('، '):'✓ تم تنفيذ '+n+(n===1?' أمر':' أوامر'));VC=null}
-const APPV='1.11.1';
+const APPV='1.11.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

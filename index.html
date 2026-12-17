@@ -44,6 +44,7 @@ main{padding:12px;max-width:720px;margin:auto}
 .btn.p{background:var(--pri);color:var(--onp);border-color:var(--pri)}
 #sh{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:20}
 #sh.on{display:flex}
+#sh.vc{background:transparent;pointer-events:none}#sh.vc>*{pointer-events:auto;box-shadow:0 -4px 24px #0004}#sh.vc.vt{align-items:flex-start}#sh.vc.vt>*{box-shadow:0 4px 24px #0004}#sh.vc>.pn{margin:auto auto 0;max-height:55vh}#sh.vc.vt>.pn{margin:0 auto auto;border-radius:0 0 18px 18px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .pn{background:var(--card);width:100%;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));max-width:720px;margin:auto}
 .pn h2{margin:0 0 10px;font-size:17px}
 .ch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -375,7 +376,7 @@ function plList(){const c={};for(const key in (S.data||{}))for(const d in S.data
 function recallAsk(d,n,x,then,isDs){const t=x.lv[n],r=x.lr[n],keep=SH,kd=window.DS;
  ask(n+' في إجازة '+(LT[t]||'')+(r&&r.e?' حتى '+fd(new Date(r.e+'T00:00')):'')+'.\nاستدعاء طارئ من الإجازة يوم '+d+'/'+mo+'؟ تبقى الإجازة كما هي وتنتهي في موعدها، ويُحسب له هذا اليوم يوم بدل راحة مستحق.',
   [['استدعاء',()=>{const tt=x.lv[n];delete x.lv[n];delete x.lr[n];x.rc={...(x.rc||{}),[n]:tt};SH=keep;$('sh').classList.add('on');then();toast('تم الاستدعاء — اليوم يُحسب له يوم بدل راحة')}],['إلغاء',()=>{SH=keep;if(isDs)dsDraw();else shDraw()}]])}
-function closeSh(){$('sh').classList.remove('on');SH=null}
+function closeSh(){$('sh').classList.remove('on','vc','vt');SH=null}
 
 function leaveSh(d){
  const x=dg(mo,d);let lt='a';const map=Object.assign({},x.lv);
@@ -1006,8 +1007,10 @@ function vWarn(d,a){const x=dg(mo,d),w=[];if(a.rm||a.lv)return w;if(x.lv[a.n]&&x
  if(a.mt&&!a.k?.startsWith('cam'))w.push('نوع المهمة يُطبَّق على الكاميرات فقط');return w}
 let VC=null;
 function voiceSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}VC={d,txt:'',acts:[],on:{},bad:[]};vDraw()}
-function vDraw(){const {d}=VC,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- $('pn').innerHTML=`<h2>🎤 أمر صوتي — يوم ${d}</h2>
+function vPos(){let t=0;try{t=localStorage.getItem('v_top')==='1'}catch(e){}return t}
+function vFlip(){const t=!vPos();try{localStorage.setItem('v_top',t?'1':'0')}catch(e){}vDraw()}
+function vDraw(){const {d}=VC,SR=window.SpeechRecognition||window.webkitSpeechRecognition,top=vPos();$('sh').classList.add('vc');$('sh').classList.toggle('vt',top);
+ $('pn').innerHTML=`<div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">🎤 أمر صوتي — يوم ${d}</h2><button onclick="vFlip()" aria-label="تحريك النافذة" style="padding:6px 12px">${top?'⬇️ للأسفل':'⬆️ للأعلى'}</button></div>
  ${SR?`<button class="btn p" id="vmic" style="width:100%;padding:14px;font-size:18px" onclick="vListen()">${VC.rec?'⏹ إيقاف':'🎤 اضغط وتكلم'}</button>`:'<p style="color:var(--mut);font-size:13px;margin:0">المتصفح لا يدعم الميكروفون هنا — استخدم ميكروفون لوحة المفاتيح داخل المربع.</p>'}
  <textarea id="vtx" rows="3" style="width:100%;margin-top:10px;box-sizing:border-box;font:inherit" placeholder="مثال: جمال الشيخ كاميرا 1 من 9ص مهمة داخلية العاصمة" oninput="VC.txt=this.value">${esc(VC.txt)}</textarea>
  <div class="bar" style="margin-top:6px"><button class="btn" onclick="vUnderstand()">فهم الأمر</button><button onclick="closeSh()">إغلاق</button></div>
@@ -1037,7 +1040,7 @@ function vRun(){const d=VC.d,acts=VC.acts.filter((a,i)=>VC.on[i]);if(!acts.lengt
  acts.filter(a=>a.lv).forEach(a=>{leaveSh(d);const i=S.staff.indexOf(a.n),x=dg(mo,d),has=x.lv[a.n]&&x.lv[a.n]!=='m';if(a.rm){if(has){LS.p(i);LS.ok();n++}else closeSh();return}LS.t(a.lv);LS.n(a.nd||1);if(has)LS.p(i);LS.p(i);LS.ok();n++});
  }catch(e){errs.push(e.message)}
  closeSh();refresh();toast(errs.length?'تم '+n+' — تعذر: '+errs.join('، '):'✓ تم تنفيذ '+n+(n===1?' أمر':' أوامر'));VC=null}
-const APPV='1.11.0';
+const APPV='1.11.1';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

@@ -211,7 +211,7 @@ function openM(m){try{lvFix()}catch(e){}
   ${SL.filter(s=>!OT.includes(s.k)&&slotUsed(x,s.k)).map(s=>{const ms=CAMS.includes(s.k)?x.mc[s.k]:[],mi=CAMS.includes(s.k)?x.mi[s.k]:[];const h=x[s.k].map(n=>esc(n)).join('، ')+(ms.length&&x[s.k].length?'، ':'')+ms.map(n=>`<span class="bad">${esc(n)} (${esc(x.gv[n]||'مهمة خارجية')}${x.mr[n]&&x.mr[n].nd>1?' · مبيت يوم '+(x.mr[n].i+1)+' من '+x.mr[n].nd:''})</span>`).join('، ')+(mi.length&&(x[s.k].length||ms.length)?'، ':'')+mi.map(n=>`<span style="color:#2e9e4f;font-weight:700">${esc(n)} (${esc(x.gi[n]||'مهمة داخلية')})</span>`).join('، ');const ct=CAMS.includes(s.k)?x.ct[s.k]:null;return row(s.k,(s.k==='sn'?'ستوديو مبيت 1ص–9ص ('+WD[(dt.getDay()+1)%7]+')':s.l)+(ct&&(ct.f||ct.t)?'<br><small>من '+tp8(ct)[0]+' إلى '+tp8(ct)[1]+'</small>':''),'x',h)+(CAMS.includes(s.k)&&camU(x,s.k)?odRow(d,x,s.k):'')}).join('')}${OT.some(k=>x[k].length)?row('oth','مهام أخرى','x',S.staff.filter(n=>OT.some(k=>x[k].includes(n))).map(n=>`<div>${esc(n)}: ${OT.filter(k=>x[k].includes(n)).map(k=>otL(x,k,false,n)).join(' + ')}</div>`).join('')):''}
   ${Object.entries(x.lv).filter(([n,t])=>t!=='m').length+Object.keys(x.rc).length?row('lv','نوع الإجازة','x',[...Object.entries(x.lv).filter(([n,t])=>t!=='m').map(([n,t])=>`<span>${esc(n)} (${LT[t]}${x.lr[n]?' '+x.lr[n].nd+' يوم':''})</span>`),...Object.entries(x.rc).map(([n,t])=>`<span style="color:#e08a00;font-weight:700">${esc(n)} (⚡ استدعاء من إجازة ${LT[t]||''} — يوم بدل راحة مستحق)</span>`)].join('، ')):''}
   ${x.note||NT[key]?`<div class="r"><label>ملاحظات</label><input id="nt${d}" value="${esc(x.note)}" onchange="note(${d},this.value)"></div>`:''}
-  ${x.lk?'':`<div class="r"><button class="addb" onclick="addSh(${d})">＋ إضافة: كاميرا، ستوديو، مهمة، إجازة، ملاحظة</button></div>`}
+  ${x.lk?'':`<div class="r" style="gap:8px"><button class="addb" style="flex:1" onclick="addSh(${d})">＋ إضافة: كاميرا، ستوديو، مهمة، إجازة، ملاحظة</button><button class="addb" style="flex:0 0 52px;font-size:20px" onclick="voiceSh(${d})" aria-label="أمر صوتي">🎤</button></div>`}
   ${inf.length+idl.length?`<details class="inf"><summary>ℹ️ ملاحظات اليوم (${inf.length+idl.length})${Object.keys(IC).length?' — '+[...new Set(Object.values(IC).join('').match(/./gu))].join(' '):''}</summary>${inf.map(esc).join('<br>')}${idl.length?'<div style="color:#b86b00">'+idl.map(esc).join('<br>')+'</div>':''}</details>`:''}${c.length?`<div class="cf">${c.map(esc).join('<br>')}</div>`:''}</div>`;
  }
  if(VM==='day')h+='<p class="swh">اسحب البطاقة يمينًا لليوم التالي ويسارًا للسابق · اضغط العنوان لعرض كل الأيام</p>';
@@ -953,7 +953,91 @@ function permPrev(){const r=permRows(),miss=PS.sel.filter(n=>!((SI||{})[n]||{}).
 function permTxt(){const L=['📄 '+permTitle()];if(PS.why)L.push('الغرض: '+PS.why);L.push('');PS.sel.forEach((n,i)=>{const d=(SI||{})[n]||{};L.push((i+1)+'. '+(d.ar||shn(n))+' — '+(jOf(n,d)));if(d.nid)L.push('   الرقم القومي: '+d.nid);if(d.ph)L.push('   الهاتف: '+d.ph);if(d.em)L.push('   البريد: '+d.em)});return L.join('\n')}
 async function permWord(){const m0=mo;mo=+PS.date.slice(5,7);try{await sumWord([[permTitle(),permRows()]],'permit')}finally{mo=m0}}
 
-const APPV='1.10.2';
+/* ===== الأوامر الصوتية ===== */
+const VN=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/عبد\s+ال/g,'عبدال').replace(/[،,.؟?!؛;:"'()\-–—\/]/g,m=>m===':'?':':' ').replace(/(\d)(?=[^\d\s:])/g,'$1 ').replace(/([^\d\s:])(?=\d)/g,'$1 ').replace(/\s+/g,' ').trim();
+const VNUM={'واحد':1,'واحده':1,'الاولي':1,'الاول':1,'اول':1,'اولي':1,'اتنين':2,'اثنين':2,'اثنان':2,'تنين':2,'التانيه':2,'الثانيه':2,'التاني':2,'الثاني':2,'تانيه':2,'ثانيه':2,'تلاته':3,'ثلاثه':3,'تلاتة':3,'التالته':3,'الثالثه':3,'التالت':3,'الثالث':3,'اربعه':4,'الرابعه':4,'الرابع':4,'خمسه':5,'الخامسه':5,'الخامس':5,'سته':6,'سبعه':7,'تمانيه':8,'ثمانيه':8,'تسعه':9,'عشره':10,'حداشر':11,'احداشر':11,'اتناشر':12,'اثناشر':12,'نص':30,'ربع':15};
+const vnum=w=>{if(w==null)return null;if(/^\d+$/.test(w))return +w;return VNUM[w]!=null?VNUM[w]:null};
+const VNW='(\\d+|'+Object.keys(VNUM).sort((a,b)=>b.length-a.length).join('|')+')';
+function vAliases(){const m={},cnt={};S.staff.forEach(n=>{const b=VN(shn(n)),w=b.split(' ').filter(t=>t.length>=3&&!['عبد','ابو'].includes(t));const al=new Set([b,b.replace(/ /g,''),...w]);m[n]=[...al];al.forEach(a=>cnt[a]=(cnt[a]||0)+1)});
+ const out=[];Object.entries(m).forEach(([n,al])=>al.forEach(a=>{if(cnt[a]===1)out.push([a,n])}));return out.sort((a,b)=>b[0].length-a[0].length)}
+function vFindNames(t){const hits=[],used=[];vAliases().forEach(([a,n])=>{const re=new RegExp('(^| )[وبل]?'+a.replace(/ /g,' ?')+'(?= |$)','g');let r;while((r=re.exec(t))){const s=r.index+r[1].length,e=r.index+r[0].length;if(used.some(([x,y])=>s<y&&e>x))continue;used.push([s,e]);hits.push({n,s,e})}});return hits.sort((a,b)=>a.s-b.s)}
+function vTime(seg,key,needP){const P='(ص|صباحا|الصبح|صبح|الصباح|م|مساء|مساءا|بالليل|الليل|ليلا|بليل|العصر|عصر|الظهر|ظهر|بعد الظهر|المغرب)';
+ const re=new RegExp('(?:^| )'+(key?key+' ?':'')+'(?:الساعه )?'+VNW+'(?:(?: ?: ?| و ?)'+VNW+')?'+(needP?' ?'+P:'(?: ?'+P+')?')+'(?= |$)');const r=seg.match(re);if(!r)return null;let h=vnum(r[1]),mi=r[2]?vnum(r[2]):0;if(h==null||h>24)return null;if(mi==null||mi>59)mi=0;const p=r[3]||'';
+ if(/^(م|مساء|مساءا|العصر|عصر|المغرب|بعد الظهر)$/.test(p)){if(h<12)h+=12}else if(/(ليل)/.test(p)){if(h>=6&&h<12)h+=12;else if(h===12)h=0}else if(/(الظهر|ظهر)$/.test(p)){if(h<6)h+=12}else if(/(ص|صباحا|الصبح|صبح|الصباح)$/.test(p)){if(h===12)h=0}else if(!p){if(h>=1&&h<=6)h+=12}
+ return {v:String(h%24).padStart(2,'0')+':'+String(mi).padStart(2,'0'),raw:r[0].trim()}}
+const VLT=[['سنويه|اعتياديه|اعتيادي|سنوي','a'],['طاريه|عارضه|طاري|عارض','e'],['مرضيه|مرضي','s'],['بدل راحه|بدل','c']];
+const vFix=s=>s.replace(/ه(?= |$)/g,'ة').replace(/^ا(?=ل)/,'ا');
+function vSeg(seg,raw){const o={};let t=' '+seg+' ';
+ if(/ (شيل|شيلي|امسح|احذف|الغي|اشطب|ازل|ازيل|طلع|نزل) /.test(t))o.rm=1;
+ let r;
+ if((r=t.match(new RegExp(' (?:ال)?(?:كاميرا|كامرا|كاميره|كام) ?'+VNW+'(?= )')))){const v=vnum(r[1]);if(v>=1&&v<=5)o.k='cam'+v}
+ if(!o.k&&(r=t.match(/ (?:ال)?(?:ستوديو|استوديو|استديو|ستديو|ستوديوهات) ?(?:ال)?(صباحي|مسايي|مبيت|ليلي|الصبح|بالليل)/))){o.k=/صباح|صبح/.test(r[1])?'sm':/مسايي/.test(r[1])?'se':'sn'}
+ if(!o.k&&/ (?:ال)?(?:احتياطي|احتياط|ستاند ?باي|استاند ?باي|stand by) /.test(t))o.k='sb';
+ if(!o.k&&/ جرد (?:ال)?معدات /.test(t))o.k='inv1';
+ if(!o.k&&/ جرد (?:ال)?عهد(?:ه)? /.test(t))o.k='inv2';
+ if(!o.k&&/ (?:استخراج )?(?:ال)?تصاريح /.test(t))o.k='perm';
+ if(!o.k&&(r=t.match(/ مهمه (?:ال)?(?:اخري|تانيه|ثانيه)[ :]+(.+)/))){o.k='ox';o.ox=vFix(r[1].trim());const q=String(raw||'').match(/(?:أخرى|اخرى|اخري|أخري|تانية|ثانية)\s*[:：،,-]?\s*(.+)$/);if(q)o.ox=q[1].trim()}
+ if((r=t.match(/ (?:ال)?اجاز(?:ه|ات|ته)?(?: (?:ال)?(\S+(?: راحه)?))? /))){for(const[a,c] of VLT)if(r[1]&&new RegExp('^(?:'+a+')').test(r[1]))o.lv=c;if(!o.lv)o.lv='a'}
+ else for(const[a,c] of VLT)if(c!=='c'&&new RegExp(' (?:'+a+') ').test(t)&&!o.k)o.lv=c;
+ if((r=t.match(new RegExp(' '+VNW+' ?(?:يوم|ايام)(?= )')))){const v=vnum(r[1]);if(v)o.nd=v}else if(/ يومين /.test(t))o.nd=2;
+ if(/ (?:مهمه )?(?:ال)?داخلي(?:ه)? /.test(t))o.mt='in';
+ else if(/ (?:مهمه )?(?:ال)?خارجي(?:ه)? /.test(t))o.mt='out';
+ else if(/ مهمه (?:ال)?مبيت /.test(t)||(o.k&&o.k.startsWith('cam')&&/ مبيت /.test(t))){o.mt='out';if(!o.nd)o.nd=2}
+ else if(/ مهمه /.test(t)&&o.k&&o.k.startsWith('cam'))o.mt='out';
+ if(!o.k&&!o.lv){if(/ (?:ال)?مبيت /.test(t))o.k='sn';else if(/ (?:ال)?(?:صباحي|صبحي) /.test(t))o.k='rm';else if(/ (?:ال)?مسايي /.test(t))o.k='re'}
+ const f=vTime(t,'(?:من|الساعه|ساعه|بدايه|يبدا)')||vTime(t,'',1),to=vTime(t,'(?:الي|لحد|لغايه|حتي|ل)');if(f&&(!to||f.raw!==to.raw))o.f=f.v;if(to)o.t=to.v;
+ if(o.mt){let p=t;const pl=plList();const PN=pl.map(x=>[VN(x),x]).sort((a,b)=>b[0].length-a[0].length);for(const[a,x] of PN)if(a&&(' '+p+' ').includes(' '+a+' ')){o.pl=x;break}
+  if(!o.pl){p=p.replace(/ (?:ضيف|اضف|حط|سجل|خلي|ضع|عين|في|علي|الي|مهمه|المهمه|داخليه|داخلي|خارجيه|خارجي|مبيت|كاميرا|كامرا|كام|الكاميرا|من|الساعه|ص|م|صباحا|مساء|الصبح|بالليل|يوم|ايام|يومين|و)(?= )/g,' ').replace(/ \d+(?::\d+)?(?= )/g,' ').replace(new RegExp(' (?:'+Object.keys(VNUM).join('|')+')(?= )','g'),' ').replace(/\s+/g,' ').trim();if(p)o.pl=vFix(p)}}
+ return o}
+function vParse(text){const t=VN(text),hits=vFindNames(t),acts=[],bad=[];
+ if(!hits.length)return{acts,bad:['لم أتعرف على اسم أي زميل']};
+ const pre=t.slice(0,hits[0].s),gv=vSeg(pre);
+ const segs=hits.map((h,i)=>({n:h.n,o:vSeg(t.slice(h.e,i+1<hits.length?hits[i+1].s:t.length),i===hits.length-1?text:'')}));
+ for(let i=segs.length-1;i>=0;i--){const o=segs[i].o,nx=segs[i+1]&&segs[i+1].o;if(!o.k&&!o.lv&&nx&&(nx.k||nx.lv))segs[i].o={...nx,_inh:1};}
+ segs.forEach(({n,o})=>{const a={n,...gv,...o};if(gv.rm)a.rm=1;if(!a.k&&!a.lv){bad.push(shn(n)+': لم أفهم المطلوب (كاميرا؟ ستوديو؟ إجازة؟)');return}acts.push(a)});
+ return{acts,bad}}
+const VKL=(k,d)=>k==='sn'&&d?'ستوديو مبيت 1ص–9ص ('+WD[new Date(S.y,mo-1,d+1).getDay()]+')':k==='rm'?'الصباحي':k==='re'?'المسائي':k.startsWith('cam')?'كاميرا '+k.slice(3):(SL.find(s=>s.k===k)||{}).l||k;
+function vDesc(a){if(a.lv)return (a.rm?'إلغاء إجازة':'إجازة '+LT[a.lv]+(a.nd===2?' يومين':a.nd>2?' '+a.nd+' أيام':' يوم واحد'))+' — '+shn(a.n);
+ let s=(a.rm?'إزالة من ':'')+VKL(a.k,VC&&VC.d)+' ← '+shn(a.n);
+ if(!a.rm){if(a.mt)s+=' — '+(a.mt==='in'?'مهمة داخلية':a.nd>1?'مهمة مبيت '+a.nd+' أيام':'مهمة خارجية')+(a.pl?' ('+a.pl+')':'');if(a.f||a.t)s+=' — من '+(a.f||'؟')+(a.t?' إلى '+a.t:'');if(a.ox)s+=' — '+a.ox}
+ return s}
+function vWarn(d,a){const x=dg(mo,d),w=[];if(a.rm||a.lv)return w;if(x.lv[a.n]&&x.lv[a.n]!=='m')w.push('في إجازة '+LT[x.lv[a.n]]+' اليوم');
+ if(a.k&&a.k!=='rm'&&a.k!=='re'&&a.k!=='sn'&&x.rm.length+x.re.length&&!x.rm.includes(a.n)&&!x.re.includes(a.n))w.push('ليس في روتة اليوم');
+ if(a.mt&&!a.k?.startsWith('cam'))w.push('نوع المهمة يُطبَّق على الكاميرات فقط');return w}
+let VC=null;
+function voiceSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}VC={d,txt:'',acts:[],on:{},bad:[]};vDraw()}
+function vDraw(){const {d}=VC,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ $('pn').innerHTML=`<h2>🎤 أمر صوتي — يوم ${d}</h2>
+ ${SR?`<button class="btn p" id="vmic" style="width:100%;padding:14px;font-size:18px" onclick="vListen()">${VC.rec?'⏹ إيقاف':'🎤 اضغط وتكلم'}</button>`:'<p style="color:var(--mut);font-size:13px;margin:0">المتصفح لا يدعم الميكروفون هنا — استخدم ميكروفون لوحة المفاتيح داخل المربع.</p>'}
+ <textarea id="vtx" rows="3" style="width:100%;margin-top:10px;box-sizing:border-box;font:inherit" placeholder="مثال: جمال الشيخ كاميرا 1 من 9ص مهمة داخلية العاصمة" oninput="VC.txt=this.value">${esc(VC.txt)}</textarea>
+ <div class="bar" style="margin-top:6px"><button class="btn" onclick="vUnderstand()">فهم الأمر</button><button onclick="closeSh()">إغلاق</button></div>
+ ${VC.acts.length||VC.bad.length?`<div class="dl" style="margin-top:10px"><b>سأنفّذ:</b>${VC.acts.map((a,i)=>{const w=vWarn(d,a);return `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)"><input type="checkbox" ${VC.on[i]?'checked':''} onchange="VC.on[${i}]=this.checked" style="width:auto;margin-top:4px"><span>${esc(vDesc(a))}${w.length?`<br><small class="bad">⚠️ ${esc(w.join('، '))}</small>`:''}</span></label>`}).join('')}${VC.bad.map(b=>`<div class="bad" style="font-size:13px;padding:4px 0">✗ ${esc(b)}</div>`).join('')}</div>
+ ${VC.acts.length?`<div class="bar" style="margin-top:8px"><button class="btn p" onclick="vRun()">✓ تأكيد وتنفيذ</button></div>`:''}`:''}
+ <details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>أمثلة</summary>جمال كاميرا 1 من 9ص مهمة داخلية العاصمة<br>بيتر كاميرا 2 من 5 م<br>حسام ستوديو مبيت · مكي ستوديو مسائي<br>علي احتياطي من 11 بالليل<br>وليد إجازة سنوية 3 أيام<br>عرسان مهمة مبيت 3 أيام العريش كاميرا 3<br>شيل يحيى من كاميرا 2<br>جمال كاميرا 1 وبيتر كاميرا 2</details>`;
+ $('sh').classList.add('on')}
+function vListen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;if(VC.rec){try{VC.rec.stop()}catch(e){}return}
+ const r=new SR();r.lang='ar-EG';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;VC.rec=r;const base=VC.txt?VC.txt+' ':'';
+ r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;VC.txt=base+s;const el=$('vtx');if(el)el.value=VC.txt};
+ r.onerror=e=>{toast(e.error==='not-allowed'?'اسمح للمتصفح باستخدام الميكروفون':e.error==='no-speech'?'لم أسمع شيئًا — حاول مرة أخرى':'تعذر الاستماع: '+e.error)};
+ r.onend=()=>{VC.rec=null;if(VC.txt.trim())vUnderstand();else vDraw()};
+ try{r.start();vDraw()}catch(e){VC.rec=null;toast('تعذر تشغيل الميكروفون')}}
+function vUnderstand(){const el=$('vtx');if(el)VC.txt=el.value;const p=vParse(VC.txt);VC.acts=p.acts;VC.bad=p.bad;VC.on={};p.acts.forEach((a,i)=>VC.on[i]=!vWarn(VC.d,a).some(w=>w.startsWith('في إجازة')));vDraw()}
+function vRun(){const d=VC.d,acts=VC.acts.filter((a,i)=>VC.on[i]);if(!acts.length){toast('لم تختر شيئًا');return}let n=0;const errs=[];
+ const grp={};acts.filter(a=>!a.lv).forEach(a=>{(grp[a.k]=grp[a.k]||[]).push(a)});
+ try{
+ Object.entries(grp).forEach(([k,L])=>{
+  if(OT.includes(k)){otSh(d);const x=OS.x;L.forEach(a=>{if(a.rm){x[k]=x[k].filter(v=>v!==a.n)}else{if(!x[k].includes(a.n))x[k]=[...x[k],a.n];if(a.f)x.ot={...(x.ot||{}),[k]:a.f};if(k==='ox'&&a.ox)x.otx={...(x.otx||{}),[a.n]:a.ox}}n++});osOk();return}
+  pickF(d,k);if(!SH||!SH.done){errs.push(VKL(k));return}
+  L.forEach(a=>{const rmv=arr=>arr?arr.filter(v=>v!==a.n):arr;SH.sel=rmv(SH.sel);if(SH.ms)SH.ms=rmv(SH.ms);if(SH.mi)SH.mi=rmv(SH.mi);
+   if(!a.rm){if(SH.cm&&a.mt==='in'){SH.mi.push(a.n);if(a.pl)SH.gi[a.n]=a.pl}else if(SH.cm&&a.mt==='out'){SH.ms.push(a.n);if(a.pl)SH.gv[a.n]=a.pl;if(a.nd>1){SH.md=SH.md||{};SH.md[a.n]=a.nd}}else SH.sel.push(a.n);
+    if(SH.cl&&SH.off&&SH.off(a.n)&&!SH.cl.includes(a.n))SH.cl.push(a.n);
+    if(SH.cm&&(a.f||a.t))SH.tm=a.f&&!a.t?{f:a.f,t:hm(a.f,8),a:1}:{f:a.f||hm(a.t,-8),t:a.t}}
+   n++});
+  shOk()});
+ acts.filter(a=>a.lv).forEach(a=>{leaveSh(d);const i=S.staff.indexOf(a.n),x=dg(mo,d),has=x.lv[a.n]&&x.lv[a.n]!=='m';if(a.rm){if(has){LS.p(i);LS.ok();n++}else closeSh();return}LS.t(a.lv);LS.n(a.nd||1);if(has)LS.p(i);LS.p(i);LS.ok();n++});
+ }catch(e){errs.push(e.message)}
+ closeSh();refresh();toast(errs.length?'تم '+n+' — تعذر: '+errs.join('، '):'✓ تم تنفيذ '+n+(n===1?' أمر':' أوامر'));VC=null}
+const APPV='1.11.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

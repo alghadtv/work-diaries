@@ -125,7 +125,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.4.0';
+const APP_V='1.5.0';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -186,12 +186,13 @@ function render(){
  $('v').innerHTML=tab==='archive'?vArchive():tab==='settings'?vSettings():vRoster()}
 
 let AVO=1;
-function avLbl(a){return a==='راحة أسبوعية'?'راحة':a.replace(/^إجازة /,'')}
+function permGo(t){if(!t)return;const n=[...(t.p||[]).map(id=>dyName('p',id)),...(t.t||[]).map(id=>dyName('t',id))].filter(Boolean);if(!n.length){toast('لا توجد أسماء في المهمة');return}location.href='../index.html#permit='+encodeURIComponent(JSON.stringify({n,pl:t.gov||'',d:t.date,w:'مهمة '+TN[t.type]}))}
+function avLbl(a){return a==='راحة أسبوعية'?'راحة':a.startsWith('في مهمة')?'في مهمة':a.replace(/^إجازة /,'')}
 function vRoster(){
  const avd=addD(today(),AVO),avn=new Date(avd+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'short'});
  const rows=`<div class="gh">${GROUPS.map(([,gp])=>`<div>${gp}</div>`).join('')}</div>`+TYPES.map(([ty,tn])=>`<div class="rt" style="--c:var(--t-${ty})"><i></i>${tn}<small>${TS[ty]}</small><button class="cpb" data-cpt="${ty}">إرسال</button></div><div class="row">${GROUPS.map(([g])=>{
   const q=queue(g,ty);
-  return`<div class="cell">${q.length?`<ol class="q">${q.map((x,i)=>`<li class="${i?'':'f'}"><span>${esc(x.n)}${(()=>{const a=availDay(g,x.id,avd);return a?` <small class="av">${avLbl(a)}</small>`:''})()}</span></li>`).join('')}</ol>`:'<div class="lb">لا يوجد أسماء</div>'}</div>`}).join('')}</div>`).join('');
+  return`<div class="cell">${q.length?`<ol class="q">${(()=>{const fi=Math.max(0,q.findIndex(x=>!String(availDay(g,x.id,avd)).startsWith('في مهمة')));return q.map((x,i)=>`<li class="${i===fi?'f':''}"><span>${esc(x.n)}${(()=>{const a=availDay(g,x.id,avd);return a?` <small class="av">${avLbl(a)}</small>`:''})()}</span></li>`).join('')})()}</ol>`:'<div class="lb">لا يوجد أسماء</div>'}</div>`}).join('')}</div>`).join('');
  const rec=recList(),recM=monMs().length>0;
  return`<div class="avb"><span>حالة الزملاء:</span><button class="${AVO?'on':''}" data-avo="1">غدًا</button><button class="${AVO?'':'on'}" data-avo="0">اليوم</button><b>${esc(avn)}</b></div><div class="board">${rows}</div><div class="acts"><button class="btn" id="rcp" style="flex:1">إرسال الدور (واتساب)</button></div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${recM?'مهام '+monName():'آخر المهام'}</h2>${rec.length?'<button class="btn" id="lwa">📋 نسخ للواتساب</button>':''}</div><div class="list">${rec.length?rec.map(itm).join(''):'<div class="empty">لم تُسجَّل أي مهمة بعد. اضغط «تسجيل مهمة» لتبدأ.</div>'}</div>
@@ -312,9 +313,13 @@ let DY={cfg:null,m:{},at:'1970-01-01T00:00:00Z'};try{const o=JSON.parse(localSto
 const LVT={a:'إجازة سنوية',e:'إجازة طارئة',s:'إجازة مرضية',c:'بدل راحة'};
 const nrm=n=>String(n||'').replace(/^.*\//,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'');
 function dyName(g,id){const want=nrm(pName(g,id));const st=(DY.cfg&&DY.cfg.staff)||[];return st.find(n=>nrm(n)===want)||st.find(n=>nrm(n).startsWith(want.slice(0,4))&&want.length>3&&nrm(n).includes(want.slice(-3)))||null}
-function availDay(g,id,ds){
+function onMs(g,id,ds,ex){for(const t of live()){if(t.id===ex||!(t[g]||[]).includes(id))continue;const e=t.type==='night'&&t.ret?t.ret:t.date;if(t.date<=ds&&ds<=e)return t}return null}
+function availDay(g,id,ds,ex){
+ {const m=onMs(g,id,ds,ex===undefined&&typeof F!=='undefined'&&F?F.id:ex);if(m)return'في مهمة ('+m.gov+')'}
  if(!DY.cfg)return'';const dn=dyName(g,id);if(!dn)return'';
  const d=new Date(ds+'T12:00'),x=(DY.m[d.getFullYear()+'-'+(d.getMonth()+1)]||{})[d.getDate()];
+ if(x&&x.mc&&Object.values(x.mc).some(a=>(a||[]).includes(dn)))return'في مهمة'+(x.gv&&x.gv[dn]?' ('+x.gv[dn]+')':'');
+ {const p=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1),y=(DY.m[p.getFullYear()+'-'+(p.getMonth()+1)]||{})[p.getDate()];if(y&&!y.imp&&(y.sn||[]).includes(dn)&&!((x&&x.cl)||[]).includes(dn))return'خارج من مبيت'}
  const lv=x&&x.lv&&x.lv[dn];if(lv&&LVT[lv])return LVT[lv];
  const rm=(x&&x.rm)||[],re=(x&&x.re)||[];
  if(rm.length+re.length)return rm.includes(dn)||re.includes(dn)?'':'راحة أسبوعية';
@@ -350,7 +355,7 @@ function drawForm(){
  ${grp('p')}${grp('t')}${skBox}
  <label class="ck"><input type="checkbox" id="fq" ${F.nq?'checked':''} ${r?'disabled':''}><span>مهمة خارج الدور<small>لا تحرّك الدور، مثل المهام الجماعية الكبيرة</small></span></label>
  <div class="fld"><label>المهمة / ملاحظة (اختياري)</label><input type="text" id="fn" value="${esc(F.note)}" ${r?'disabled':''}></div>
- ${r?'':`<div class="acts"><button class="btn p" id="fs">${F.id?'حفظ التعديل':'تسجيل المهمة'}</button>${F.id?'<button class="btn d" id="fx">حذف</button>':''}</div>`}${F.id?'<div class="acts"><button class="btn" id="fcp" style="flex:1">نسخ نص المهمة لإرساله</button></div>':''}`}
+ ${r?'':`<div class="acts"><button class="btn p" id="fs">${F.id?'حفظ التعديل':'تسجيل المهمة'}</button>${F.id?'<button class="btn d" id="fx">حذف</button>':''}</div>`}${F.id?'<div class="acts"><button class="btn" id="fcp" style="flex:1">نسخ نص المهمة لإرساله</button><button class="btn" data-pm="'+esc(F.id)+'">📄 تصريح</button></div>':''}`}
 function closeSh(){$('sh').classList.remove('on');F=null}
 function submit(){
  if(!F.p.size&&!F.t.size){toast('اختر شخصًا واحدًا على الأقل');return}
@@ -365,7 +370,7 @@ function submit(){
  if(old&&old.type===t.type&&old.date===t.date)t.created=old.created;
  S.trips[t.id]=t;save();render();
  if(old){closeSh();toast('تم حفظ التعديل');return}
- F=null;$('pn').innerHTML=`<h3>تم تسجيل المهمة<button class="x" id="cls" aria-label="إغلاق">×</button></h3><pre class="tx">${esc(tripText(t))}</pre><div class="acts"><button class="btn p" data-cp="${esc(t.id)}">نسخ النص لإرساله</button><button class="btn" id="cls2">تم</button></div>`}
+ F=null;$('pn').innerHTML=`<h3>تم تسجيل المهمة<button class="x" id="cls" aria-label="إغلاق">×</button></h3><pre class="tx">${esc(tripText(t))}</pre><div class="acts"><button class="btn p" data-cp="${esc(t.id)}">نسخ النص لإرساله</button><button class="btn" data-pm="${esc(t.id)}">📄 تصريح</button><button class="btn" id="cls2">تم</button></div>`}
 function confirmBox(msg,yes){$('pn').innerHTML=`<h3>تأكيد</h3><p>${msg}</p><div class="acts"><button class="btn p" id="cy">نعم</button><button class="btn" id="cn">إلغاء</button></div>`;$('cy').onclick=yes;$('cn').onclick=()=>{F&&F.id?drawForm():closeSh()};$('sh').classList.add('on')}
 
 /* ===== الأحداث ===== */
@@ -373,7 +378,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-ed],[data-per]');if(!b)return;const d=b.dataset;
  if(e.target.closest('#sh')&&!e.target.closest('.pn'))return;
  if(d.cpk){const[k,v]=d.cpk.split(':');CP[k]=k==='full'?v==='true':v;drawCopy();return}
- if(d.avo!==undefined){AVO=+d.avo;render();return}if(d.cpt){openCopy(d.cpt);return}
+ if(d.avo!==undefined){AVO=+d.avo;render();return}if(d.pm){permGo(S.trips[d.pm]);return}if(d.cpt){openCopy(d.cpt);return}
  if(d.cp){copy(tripText(S.trips[d.cp]));return}
  if(d.ed){openForm(d.ed);return}
  if(d.per&&tab==='archive'){AF.per=d.per;render();return}

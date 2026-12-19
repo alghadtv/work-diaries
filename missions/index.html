@@ -112,6 +112,7 @@ tbody tr{cursor:pointer}
 @media(max-width:420px){.fab .lgl{display:none}}
 @media(max-width:420px){.cell{padding:6px 10px 8px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.avb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mut)}.avb button{font:inherit;padding:3px 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit}.avb button.on{background:var(--ink);color:var(--bg);border-color:transparent}.avb b{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -124,7 +125,7 @@ tbody tr{cursor:pointer}
 <div id="lg"></div>
 <script>
 {
-const APP_V='1.3.1';
+const APP_V='1.4.0';
 const SB_URL='https://gpuwgneoojnnkcegvswd.supabase.co',SB_KEY='sb_publishable_BAkLffoU8V_sVxsY9zWKog_SUH0cwo3',DOM='@users.work-diaries.app';
 const LIVE=/github\.io$/.test(location.hostname);
 const KEY='mm_state';
@@ -184,12 +185,15 @@ function render(){
  $('fab').hidden=ro();
  $('v').innerHTML=tab==='archive'?vArchive():tab==='settings'?vSettings():vRoster()}
 
+let AVO=1;
+function avLbl(a){return a==='راحة أسبوعية'?'راحة':a.replace(/^إجازة /,'')}
 function vRoster(){
+ const avd=addD(today(),AVO),avn=new Date(avd+'T12:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'short'});
  const rows=`<div class="gh">${GROUPS.map(([,gp])=>`<div>${gp}</div>`).join('')}</div>`+TYPES.map(([ty,tn])=>`<div class="rt" style="--c:var(--t-${ty})"><i></i>${tn}<small>${TS[ty]}</small><button class="cpb" data-cpt="${ty}">إرسال</button></div><div class="row">${GROUPS.map(([g])=>{
   const q=queue(g,ty);
-  return`<div class="cell">${q.length?`<ol class="q">${q.map((x,i)=>`<li class="${i?'':'f'}"><span>${esc(x.n)}${(()=>{const a=availDay(g,x.id,today());return a?` <small class="av">${a==='راحة أسبوعية'?'راحة':'إجازة'}</small>`:''})()}</span></li>`).join('')}</ol>`:'<div class="lb">لا يوجد أسماء</div>'}</div>`}).join('')}</div>`).join('');
+  return`<div class="cell">${q.length?`<ol class="q">${q.map((x,i)=>`<li class="${i?'':'f'}"><span>${esc(x.n)}${(()=>{const a=availDay(g,x.id,avd);return a?` <small class="av">${avLbl(a)}</small>`:''})()}</span></li>`).join('')}</ol>`:'<div class="lb">لا يوجد أسماء</div>'}</div>`}).join('')}</div>`).join('');
  const rec=recList(),recM=monMs().length>0;
- return`<div class="board">${rows}</div><div class="acts"><button class="btn" id="rcp" style="flex:1">إرسال الدور (واتساب)</button></div>
+ return`<div class="avb"><span>حالة الزملاء:</span><button class="${AVO?'on':''}" data-avo="1">غدًا</button><button class="${AVO?'':'on'}" data-avo="0">اليوم</button><b>${esc(avn)}</b></div><div class="board">${rows}</div><div class="acts"><button class="btn" id="rcp" style="flex:1">إرسال الدور (واتساب)</button></div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>${recM?'مهام '+monName():'آخر المهام'}</h2>${rec.length?'<button class="btn" id="lwa">📋 نسخ للواتساب</button>':''}</div><div class="list">${rec.length?rec.map(itm).join(''):'<div class="empty">لم تُسجَّل أي مهمة بعد. اضغط «تسجيل مهمة» لتبدأ.</div>'}</div>
  <p class="note">كل نوع له دوره المستقل؛ السفر الداخلي لا يغيّر دور الخارجي أو المبيت.</p>`}
 function itm(t){
@@ -369,7 +373,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-ed],[data-per]');if(!b)return;const d=b.dataset;
  if(e.target.closest('#sh')&&!e.target.closest('.pn'))return;
  if(d.cpk){const[k,v]=d.cpk.split(':');CP[k]=k==='full'?v==='true':v;drawCopy();return}
- if(d.cpt){openCopy(d.cpt);return}
+ if(d.avo!==undefined){AVO=+d.avo;render();return}if(d.cpt){openCopy(d.cpt);return}
  if(d.cp){copy(tripText(S.trips[d.cp]));return}
  if(d.ed){openForm(d.ed);return}
  if(d.per&&tab==='archive'){AF.per=d.per;render();return}

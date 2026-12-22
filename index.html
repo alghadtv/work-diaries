@@ -236,7 +236,7 @@ function mMenu(){const it=[['↩ تراجع عن آخر تعديل','undo()'],['
  $('pn').innerHTML=`<h2>${MN[mo-1]} ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
 function hMenu(){const it=[['🔍 جدول زميل','pvOpen()'],['↩ تراجع عن آخر تعديل','undo()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['🪪 ملفات الموظفين','empView()'],['👥 الموظفون والأرصدة','staffSh()'],['جدول الأرصدة','balView()'],['⚙️ الإعدادات','setSh()']];
  $('pn').innerHTML=`<h2>يوميات التشغيل — ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
-function dMenu(d){const lk=isLk(d),it=[['نسخ الروتة لأيام أخرى',`copySh(${d})`],['تصدير تكليفات اليوم',`dayExp(${d})`]];if(!lk)it.push(['إعادة تعيين اليوم',`dayReset(${d})`]);
+function dMenu(d){const lk=isLk(d),it=[['نسخ الروتة لأيام أخرى',`copySh(${d})`],['تصدير تكليفات اليوم',`dayExp(${d})`]];if(!lk)it.push(['🧹 مسح تشغيل اليوم (يبقى المستمر)',`dayClr(${d})`],['إعادة تعيين اليوم',`dayReset(${d})`]);
  $('pn').innerHTML=`<h2>يوم ${d} ${MN[mo-1]}</h2><div class="mlist">${it.map(([l,f],i)=>`<button ${i===2?'style="color:var(--bad)"':''} onclick="closeSh();${f}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
 {let x0=0,y0=0,ok=false,ax='',dx=0,C=null;const M=()=>$('mn');
  document.addEventListener('touchstart',e=>{ok=!!(mo&&VM==='day'&&!$('sh').classList.contains('on')&&e.touches.length===1&&M().contains(e.target)&&!e.target.closest('.sc,input,select,textarea,details'));ax='';dx=0;C=ok?document.querySelector('#mn .day'):null;if(ok){x0=e.touches[0].clientX;y0=e.touches[0].clientY}},{passive:true});
@@ -518,16 +518,15 @@ function copySh(d){CP={src:d,days:[],full:0};cpDraw()}
 function cpDraw(){
  const N=dim(mo);
  $('pn').innerHTML=`<h2>نسخ روتة يوم ${CP.src}</h2>
- <div class="ch"><button class="${CP.full?'':'s'}" onclick="CP.full=0;cpDraw()">الصباحي والمسائي فقط</button><button class="${CP.full?'s':''}" onclick="CP.full=1;cpDraw()">الروتة والتشغيل</button></div>
- <div class="ch"><button class="${CP.lv?'s':''}" onclick="CP.lv=!CP.lv;cpDraw()">مع نوع الإجازة</button></div>
+ <p style="margin:0 0 8px;font-size:14px">يُنسخ الصباحي والمسائي والإجازة الأسبوعية فقط — بدون التشغيل والكاميرات والإجازات. الأيام السابقة لليوم والأيام المقفلة لا تُنسخ إليها، حتى لا تتغير أرصدة بدل الراحة.</p>
  <div class="bar"><button onclick="cpSel('all')">كل الشهر</button><button onclick="cpSel('rest')">بقية الشهر</button><button onclick="cpSel('wd')">نفس يوم الأسبوع</button><button onclick="cpSel('none')">مسح</button></div>
  <div class="ch">${Array.from({length:N},(_,i)=>i+1).map(v=>`<button class="${CP.days.includes(v)?'s':''} ${v===CP.src?'dis':''}" onclick="cpT(${v})">${v}</button>`).join('')}</div>
- <p style="margin:0 0 8px;color:var(--mut);font-size:13px">الإجازات والمهام والملاحظات في الأيام الهدف تبقى كما هي، ويُستبعد من هو في إجازة أو مهمة</p>
+ <p style="margin:0 0 8px;color:var(--mut);font-size:13px">الإجازات والتشغيل والملاحظات في الأيام المختارة تبقى كما هي، ومن عنده إجازة في يوم منها لا يُضاف للروتة</p>
  <div class="bar"><button class="btn p" onclick="cpGo()">نسخ إلى ${CP.days.length} يوم</button><button onclick="closeSh()">إلغاء</button></div>`;
  $('sh').classList.add('on')}
 function cpT(v){CP.days=CP.days.includes(v)?CP.days.filter(a=>a!==v):[...CP.days,v];cpDraw()}
 function cpSel(t){const N=dim(mo),s=CP.src,a=[];for(let v=1;v<=N;v++){if(v===s)continue;if(t==='all'||(t==='rest'&&v>s)||(t==='wd'&&new Date(S.y,mo-1,v).getDay()===new Date(S.y,mo-1,s).getDay()))a.push(v)}CP.days=a;cpDraw()}
-function cpGo(){const s=dg(mo,CP.src);CP.days.forEach(v=>{if(isLk(v))return;const x=dg(mo,v);if(CP.lv)x.lv={...x.lv,...s.lv};const ok=n=>!x.lv[n],tw=S.tpl[new Date(S.y,mo-1,v).getDay()],hz=isHol(S.y,mo,v),back=CP.lv||hz?[]:Object.keys(s.lv||{}).filter(n=>ok(n)&&!s.rm.includes(n)&&!s.re.includes(n));/* من كان في إجازة يوم المصدر يرجع لمكانه في الروتة الأسبوعية لليوم المنسوخ إليه */x.rm=[...s.rm.filter(ok),...back.filter(n=>tw.m.includes(n))];x.re=[...s.re.filter(ok),...back.filter(n=>tw.e.includes(n))];if(CP.full){SL.forEach(q=>{x[q.k]=s[q.k].filter(ok)});x.ct={...s.ct}};ds(mo,v,x)});const c=CP.days.length;closeSh();CP=null;refresh();toast('تم النسخ إلى '+c+' يوم')}
+function cpGo(){const s=dg(mo,CP.src),ts=S.tpl[new Date(S.y,mo-1,CP.src).getDay()],gone=Object.keys(s.lv||{}).filter(n=>!s.rm.includes(n)&&!s.re.includes(n));/* من كان في إجازة يوم المصدر يُحسب في مكانه بالروتة الأسبوعية ليوم المصدر */const sm=[...s.rm,...gone.filter(n=>ts.m.includes(n))],se=[...s.re,...gone.filter(n=>ts.e.includes(n))];const nw=new Date(),past=v=>new Date(S.y,mo-1,v)<new Date(nw.getFullYear(),nw.getMonth(),nw.getDate());let c=0,sp=0,sl=0;CP.days.forEach(v=>{if(isLk(v)){sl++;return}if(past(v)){sp++;return}const x=dg(mo,v),ok=n=>!x.lv[n];x.rm=sm.filter(ok);x.re=se.filter(ok);ds(mo,v,x);c++});closeSh();CP=null;refresh();toast('تم نسخ الروتة إلى '+c+' يوم'+(sp?' — تخطيت '+sp+' يومًا سابقًا':'')+(sl?' و'+sl+' يومًا مقفلًا':''))}
 function tplView(){
  $('hd').innerHTML=`<button class="ib" onclick="${mo?'openM('+mo+')':'home()'}" aria-label="رجوع">→</button><h1>الروتة الأسبوعية</h1>`;
  const offc={};S.staff.forEach(s=>offc[s]=0);
@@ -644,6 +643,25 @@ function osOk(){{const o=OS.x.otx||{},k={};OS.x.ox.forEach(n=>{const v=(o[n]||''
 let AK=[];
 function ask(msg,bt){AK=bt;$('pn').innerHTML=`<h2>تأكيد</h2><p style="margin:0 0 14px">${esc(msg)}</p><div class="bar">${bt.map((b,i)=>`<button class="btn ${i===0?'p':''}" onclick="askGo(${i})">${esc(b[0])}</button>`).join('')}</div>`;$('sh').classList.add('on')}
 function askGo(i){const f=AK[i][1];closeSh();if(f)f()}
+/* ===== مسح تشغيل اليوم: يمسح ما أُضيف لهذا اليوم ويُبقي المستمر من أيام سابقة ===== */
+function dayClr(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}
+ ask('سيُمسح تشغيل يوم '+d+': الكاميرات والستوديو والمهام الأخرى والإجازات التي تبدأ اليوم. تبقى الروتة والملاحظات وتفاصيل الأوردر، ومن في مهمة أو إجازة بدأت في يوم سابق. متابعة؟',[['مسح التشغيل',()=>dayClrGo(d)],['إلغاء']])}
+function dayClrGo(d){const iso=hk(S.y,mo,d),x=dg(mo,d),pd=new Date(S.y,mo-1,d-1),p=dgY(pd.getFullYear(),pd.getMonth()+1,pd.getDate()),keep=new Set(),gone=[];
+ const cont=n=>{const r=x.mr&&x.mr[n];if(r&&r.s)return r.s<iso;return CAMS.some(c=>(p.mc[c]||[]).includes(n)||(p.mi[c]||[]).includes(n))};
+ // مهام تبدأ اليوم ولها أيام بعدها: تُلغى كلها
+ for(const n in (x.mr||{})){const r=x.mr[n];if(r&&r.s===iso&&r.nd>1)msClear(n,r,1)}
+ x.mc={...x.mc};x.mi={...x.mi};x.gv={...x.gv};x.gi={...x.gi};x.mr={...(x.mr||{})};x.ct={...x.ct};
+ CAMS.forEach(k=>{x[k]=[];x.mc[k]=x.mc[k].filter(n=>cont(n)?(keep.add(n),true):(gone.push(n),false));x.mi[k]=x.mi[k].filter(n=>cont(n)?(keep.add(n),true):(gone.push(n),false));if(!x.mc[k].length&&!x.mi[k].length)delete x.ct[k]});
+ gone.forEach(n=>{if(!keep.has(n)){delete x.gv[n];delete x.gi[n];if(x.mr[n]&&x.mr[n].s===iso)delete x.mr[n]}});
+ ['sm','se','sn',...OT].forEach(k=>x[k]=[]);x.ot={};x.otx={};
+ // إجازات تبدأ اليوم: تُلغى بكامل مدتها ويرجع صاحبها لمكانه في الروتة
+ for(const n of Object.keys(x.lr||{})){const r=x.lr[n];if(!r||r.s!==iso)continue;
+  for(let k=1;k<(r.span||r.nd||1);k++){const dt=new Date(S.y,mo-1,d+k),Y=dt.getFullYear(),M=dt.getMonth()+1,D=dt.getDate(),y=dgY(Y,M,D);if(!y.lr||!y.lr[n]||y.lr[n].s!==r.s)continue;if(y.lv[n]===r.t)delete y.lv[n];y.lr={...y.lr};delete y.lr[n];if(y.rc[n]){y.rc={...y.rc};delete y.rc[n]}rstR(y,Y,M,D,n);dsY(Y,M,D,y)}
+  if(x.lv[n]===r.t)delete x.lv[n];x.lr={...x.lr};delete x.lr[n];rstR(x,S.y,mo,d,n)}
+ // استدعاء أُضيف اليوم: ترجع الإجازة كما كانت
+ for(const n of Object.keys(x.rc||{})){if(keep.has(n))continue;x.lv={...x.lv,[n]:x.rc[n]};x.rc={...x.rc};delete x.rc[n];x.rm=x.rm.filter(v=>v!==n);x.re=x.re.filter(v=>v!==n)}
+ x.cl=x.cl.filter(n=>keep.has(n));
+ ds(mo,d,x);refresh();toast('تم مسح تشغيل اليوم'+(keep.size?' — بقي: '+[...keep].map(shn).join('، '):''))}
 function dayReset(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}const x=dg(mo,d);
  ask('سيُفرَّغ يوم '+d+' بالكامل: الصباحي والمسائي والتشغيل والمهام والملاحظات. متابعة؟',[['متابعة',()=>{const go=k=>{const y=blank();if(k){y.lv=x.lv;y.lr=x.lr}ds(mo,d,y);refresh();toast('تم تفريغ اليوم')};if(Object.keys(x.lv).length)ask('توجد إجازات مسجلة في هذا اليوم. ماذا تفعل بها؟',[['إبقاء الإجازات',()=>go(1)],['مسح الإجازات أيضاً',()=>go(0)],['إلغاء']]);else go(0)}],['إلغاء']])}
 function idleN(m,d,x){if(!([...CAMS,'sm','se','sn',...OT].some(k=>x[k].length)||CAMS.some(k=>x.mc[k].length||x.mi[k].length)))return [];const p=prevSn(m,d);return [...new Set([...x.rm,...x.re])].filter(n=>!p.includes(n)&&!x.lv[n]&&useN(x,n)===0).map(n=>n+': بلا مهمة عمل — يُعتبر خارج الخدمة')}
@@ -1104,7 +1122,7 @@ async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.13.2';
+const APPV='1.13.4';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

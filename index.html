@@ -527,7 +527,7 @@ function cpDraw(){
  $('sh').classList.add('on')}
 function cpT(v){CP.days=CP.days.includes(v)?CP.days.filter(a=>a!==v):[...CP.days,v];cpDraw()}
 function cpSel(t){const N=dim(mo),s=CP.src,a=[];for(let v=1;v<=N;v++){if(v===s)continue;if(t==='all'||(t==='rest'&&v>s)||(t==='wd'&&new Date(S.y,mo-1,v).getDay()===new Date(S.y,mo-1,s).getDay()))a.push(v)}CP.days=a;cpDraw()}
-function cpGo(){const s=dg(mo,CP.src);CP.days.forEach(v=>{if(isLk(v))return;const x=dg(mo,v);if(CP.lv)x.lv={...x.lv,...s.lv};const ok=n=>!x.lv[n];x.rm=s.rm.filter(ok);x.re=s.re.filter(ok);if(CP.full){SL.forEach(q=>{x[q.k]=s[q.k].filter(ok)});x.ct={...s.ct}};ds(mo,v,x)});const c=CP.days.length;closeSh();CP=null;refresh();toast('تم النسخ إلى '+c+' يوم')}
+function cpGo(){const s=dg(mo,CP.src);CP.days.forEach(v=>{if(isLk(v))return;const x=dg(mo,v);if(CP.lv)x.lv={...x.lv,...s.lv};const ok=n=>!x.lv[n],tw=S.tpl[new Date(S.y,mo-1,v).getDay()],hz=isHol(S.y,mo,v),back=CP.lv||hz?[]:Object.keys(s.lv||{}).filter(n=>ok(n)&&!s.rm.includes(n)&&!s.re.includes(n));/* من كان في إجازة يوم المصدر يرجع لمكانه في الروتة الأسبوعية لليوم المنسوخ إليه */x.rm=[...s.rm.filter(ok),...back.filter(n=>tw.m.includes(n))];x.re=[...s.re.filter(ok),...back.filter(n=>tw.e.includes(n))];if(CP.full){SL.forEach(q=>{x[q.k]=s[q.k].filter(ok)});x.ct={...s.ct}};ds(mo,v,x)});const c=CP.days.length;closeSh();CP=null;refresh();toast('تم النسخ إلى '+c+' يوم')}
 function tplView(){
  $('hd').innerHTML=`<button class="ib" onclick="${mo?'openM('+mo+')':'home()'}" aria-label="رجوع">→</button><h1>الروتة الأسبوعية</h1>`;
  const offc={};S.staff.forEach(s=>offc[s]=0);
@@ -1104,7 +1104,7 @@ async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.13.1';
+const APPV='1.13.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

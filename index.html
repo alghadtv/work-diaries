@@ -905,9 +905,9 @@ function lrCo(q){const p=[];if(q.co){const l=q.co-q.coU;p.push('سنوي '+q.co+
 function lrRows(){const B=balData(),Y=yearLeave(),r=[['م','الموظف','سنوي','بدل راحة','طارئة','مرضي','المرحّل من '+(S.y-1),'التواريخ']],inP=t=>LR.ms.includes(+t.split('/')[1]);let i=0;
  S.staff.filter(n=>LR.ns.includes(n)).forEach(n=>{const v=B[n],T=[['سنوي',v.a],['بدل راحة',v.c],['طارئة',v.e],['مرضي',v.s]].map(([l,a])=>[l,a.filter(inP)]);
   const dt=T.flatMap(([l,a])=>a.map(t=>{const[d,m]=t.split('/').map(Number);return [m*100+d,d+'.'+m+'  '+l]})).sort((p,q)=>p[0]-q[0]).map(z=>z[1]).reduce((o,v,j,A)=>(A.length>3?(j%2?o[o.length-1]+='     '+v:o.push(v)):o.push(v),o),[]).join('\n');/* أكثر من 3 أيام: يومان في السطر */
-  r.push([++i,shn(n),...T.map(([l,a])=>a.length||'—'),lrCo(Y[n]),dt||'—'])});return r}
+  r.push([++i,shn(n),...T.map(([l,a])=>a.length||'—'),lrCo(Y[n]),dt||'—'])});/* لا أحد عنده مرحّل: لا يظهر العمود */if(r.slice(1).every(x=>x[6]==='—'))r.forEach(x=>x.splice(6,1));return r}
 function lrT(k,v){const a=LR[k];LR[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];lrDraw()}
-function lrTxt(){const r=lrRows();return ['الإجازات — '+lrPer()+' — مكتب القاهرة','============',...r.slice(1).map(x=>x[1]+(x[6]!=='—'?'\nالمرحّل: '+x[6].replace(/\n/g,' · '):'')+'\n'+x[7]+'\n')].join('\n')}
+function lrTxt(){const r=lrRows(),c=r[0].length>7;return ['الإجازات — '+lrPer()+' — مكتب القاهرة','============',...r.slice(1).map(x=>x[1]+(c&&x[6]!=='—'?'\nالمرحّل: '+x[6].replace(/\n/g,' · '):'')+'\n'+x[x.length-1]+'\n')].join('\n')}
 function lrDraw(){const nw=new Date(),cm=S.y===nw.getFullYear()?nw.getMonth()+1:12,ok=LR.ms.length&&LR.ns.length,ttl=()=>"'الإجازات — '+lrPer()",fn="'leaves-'+S.y+'.pdf'";
  let h=`<h2>تقرير الإجازات — ${S.y}</h2><div style="font-weight:700;margin:4px 0">الفترة</div>
  <div class="bar"><button onclick="LR.ms=[${cm}];lrDraw()">الشهر الحالي</button><button onclick="LR.ms=[1,2,3,4,5,6,7,8,9,10,11,12];lrDraw()">السنة كاملة</button><button onclick="LR.ms=[];lrDraw()">مسح</button></div>
@@ -915,7 +915,7 @@ function lrDraw(){const nw=new Date(),cm=S.y===nw.getFullYear()?nw.getMonth()+1:
  <div style="font-weight:700;margin:10px 0 4px">الموظفون</div><div class="bar"><button onclick="LR.ns=[...S.staff];lrDraw()">الجميع</button><button onclick="LR.ns=[];lrDraw()">مسح</button></div>
  <div class="ch">${S.staff.map((n,i)=>`<button class="${LR.ns.includes(n)?'s':''}" onclick="lrT('ns',S.staff[${i}])">${esc(shn(n))}</button>`).join('')}</div>`;
  if(ok){const r=lrRows();h+=`<p style="margin:10px 0 6px;color:var(--mut);font-size:13px">${esc(lrPer())} · ${r.length-1} موظف</p><div class="bar"><button class="btn p" onclick="savePdf(${fn},[[${ttl()},lrRows()]])">PDF</button><button class="btn" onclick="sumWord([[${ttl()},lrRows()]],'leaves')">Word</button><button class="btn" onclick="wordCopy([[${ttl()},lrRows()]],'lrDraw()')">نسخ جدول Word</button><button class="btn" onclick="showTxt('الإجازات',lrTxt(),'lrDraw()')">نص</button></div>
- <div class="sc"><table class="bal" style="font-size:13px"><tr><th>الموظف</th><th>التواريخ</th></tr>${r.slice(1).map(x=>`<tr><td>${esc(x[1])}</td><td style="white-space:pre-line">${x[6]!=='—'?'<small style="color:var(--mut)">المرحّل: '+esc(x[6].replace(/\n/g,' · '))+'</small><br>':''}${esc(x[7])}</td></tr>`).join('')}</table></div>`}
+ <div class="sc"><table class="bal" style="font-size:13px"><tr><th>الموظف</th><th>التواريخ</th></tr>${r.slice(1).map(x=>`<tr><td>${esc(x[1])}</td><td style="white-space:pre-line">${x.length>7&&x[6]!=='—'?'<small style="color:var(--mut)">المرحّل: '+esc(x[6].replace(/\n/g,' · '))+'</small><br>':''}${esc(x[x.length-1])}</td></tr>`).join('')}</table></div>`}
  else h+=`<p class="bad" style="margin:10px 0">اختر شهرًا وموظفًا على الأقل</p>`;
  h+=`<div class="bar" style="margin-top:12px"><button onclick="balView()">رجوع</button></div>`;$('pn').innerHTML=h;$('sh').classList.add('on')}
 function balView(){const B=balData(),y=yearLeave(),og=(l,a)=>a.length?`<optgroup label="${l} (${a.length})">${a.map(s=>`<option>${s}/${S.y}</option>`).join('')}</optgroup>`:'';
@@ -1143,7 +1143,7 @@ async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.14.1';
+const APPV='1.14.2';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

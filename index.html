@@ -181,7 +181,7 @@ function home(){
  $('hd').innerHTML=`<h1>يوميات التشغيل</h1><span class="yrs"><button class="ib" onclick="yr(-1)" aria-label="السنة السابقة">→</button><b>${S.y}</b><button class="ib" onclick="yr(1)" aria-label="السنة التالية">←</button></span><button class="ib" onclick="hMenu()" aria-label="القائمة">☰</button>`;
  let h='<div class="grid">';
  for(let m=1;m<=12;m++){const c=monthConf(m);h+=`<button class="mc${(S.y===new Date().getFullYear()&&m===new Date().getMonth()+1)?' cur':''}" onclick="openM(${m})"><b>شهر ${MN[m-1]} (${m})</b><span>${filled(m)} يوم مسجل</span>${(S.y===new Date().getFullYear()&&m===new Date().getMonth()+1)?'<br><span>● الشهر الحالي</span>':''}${c?`<br><span class="bad">${c} تعارض</span>`:''}</button>`}
- $('mn').innerHTML=h+'</div><div id="eal"></div>';empBanner();permHash();
+ $('mn').innerHTML=h+'</div><button class="cf" style="display:block;width:100%;text-align:right;border:0;border-radius:12px;margin-top:12px;font:inherit" onclick="kfSh()">📅 كشف موظف — المهمات والعمل في الإجازات والإجازات</button><div id="eal"></div>';empBanner();permHash();kfHash();
 }
 function yr(n){S.y+=n;save();home()}
 
@@ -232,9 +232,9 @@ function stepDay(k,fromX){const c=document.querySelector('#mn .day'),rm=matchMed
  const edge=(k<0&&mo<=1&&(CURD[mo]||1)<=1)||(k>0&&mo>=12&&(CURD[mo]||1)>=dim(mo));
  if(!c||rm||edge){if(c&&edge){c.style.transition='transform .2s';c.style.transform='';}stepGo(k);return}
  c.style.transition='transform .2s ease-in, opacity .2s ease-in';c.style.transform=`translateX(${k>0?110:-110}%) rotate(${k>0?4:-4}deg)`;c.style.opacity='0';setTimeout(()=>stepGo(k),190)}
-function mMenu(){const it=[['↩ تراجع عن آخر تعديل','undo()'],['🔍 جدول زميل','pvOpen()'],['عرض: '+(VM==='day'?'كل الأيام':'يوم بيوم'),'tgVM()'],['توليد تلقائي','genM()'],['الملخص','sum()'],['جدول الأرصدة','balView()'],['الروتة الأسبوعية','tplView()'],['تطبيق الروتة على الشهر','tplApplySh()'],['تصدير الشهر','exp()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['👥 الموظفون','staffSh()'],['⚙️ الإعدادات','setSh()']].filter((v,i,a)=>a.findIndex(w=>w[1]===v[1])===i);
+function mMenu(){const it=[['↩ تراجع عن آخر تعديل','undo()'],['🔍 جدول زميل','pvOpen()'],['عرض: '+(VM==='day'?'كل الأيام':'يوم بيوم'),'tgVM()'],['توليد تلقائي','genM()'],['الملخص','sum()'],['جدول الأرصدة','balView()'],['📅 كشف موظف','kfSh()'],['الروتة الأسبوعية','tplView()'],['تطبيق الروتة على الشهر','tplApplySh()'],['تصدير الشهر','exp()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['👥 الموظفون','staffSh()'],['⚙️ الإعدادات','setSh()']].filter((v,i,a)=>a.findIndex(w=>w[1]===v[1])===i);
  $('pn').innerHTML=`<h2>${MN[mo-1]} ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
-function hMenu(){const it=[['🔍 جدول زميل','pvOpen()'],['↩ تراجع عن آخر تعديل','undo()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['🪪 ملفات الموظفين','empView()'],['👥 الموظفون والأرصدة','staffSh()'],['جدول الأرصدة','balView()'],['⚙️ الإعدادات','setSh()']];
+function hMenu(){const it=[['🔍 جدول زميل','pvOpen()'],['↩ تراجع عن آخر تعديل','undo()'],['✈️ دور المهمات',"location.href='missions/index.html'"],['📋 الروتة الأسبوعية','tplView()'],['🪪 ملفات الموظفين','empView()'],['👥 الموظفون والأرصدة','staffSh()'],['جدول الأرصدة','balView()'],['📅 كشف موظف','kfSh()'],['⚙️ الإعدادات','setSh()']];
  $('pn').innerHTML=`<h2>يوميات التشغيل — ${S.y}</h2><div class="mlist">${it.map(([l,f])=>`<button onclick="closeSh();${f.replace(/"/g,'&quot;')}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
 function dMenu(d){const lk=isLk(d),it=[['نسخ الروتة لأيام أخرى',`copySh(${d})`],['تصدير تكليفات اليوم',`dayExp(${d})`]];if(!lk)it.push(['🧹 مسح تشغيل اليوم (يبقى المستمر)',`dayClr(${d})`],['إعادة تعيين اليوم',`dayReset(${d})`]);
  $('pn').innerHTML=`<h2>يوم ${d} ${MN[mo-1]}</h2><div class="mlist">${it.map(([l,f],i)=>`<button ${i===2?'style="color:var(--bad)"':''} onclick="closeSh();${f}">${l}</button>`).join('')}</div><div class="bar"><button onclick="closeSh()">إغلاق</button></div>`;$('sh').classList.add('on')}
@@ -1142,11 +1142,58 @@ function plogView(){const L=(S.allow.plog||[]);$('pn').innerHTML=`<h2>📜 سج�
 function plogOpen(i){const e=(S.allow.plog||[])[i];if(!e)return;PS={sel:e.n.filter(n=>S.staff.includes(n)),place:e.pl,date:e.d,why:e.w};siLoad().then(permDraw)}
 /* ===== فتح طلب تصريح من دور المهمات ===== */
 let PHD=0;
+/* ===== كشف موظف: المهمات والعمل في الإجازات والإجازات لفترة ===== */
+let KF=null;
+const kIso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+const kDt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const kF=dt=>dt.getDate()+'/'+(dt.getMonth()+1)+(dt.getFullYear()!==new Date().getFullYear()?'/'+dt.getFullYear():'');
+function kfSh(n){const me=S.staff.find(v=>/جمال الشيخ/.test(v))||S.staff[0],t=new Date();KF={n:n||KF&&KF.n||me,f:kIso(new Date(t.getFullYear(),t.getMonth(),1)),t:kIso(t)};kfDraw()}
+function kfRange(){const ks=Object.keys(S.data).filter(k=>Object.keys(S.data[k]||{}).length).map(k=>k.split('-').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(!ks.length)return;const a=ks[0],b=ks[ks.length-1];KF.f=kIso(new Date(a[0],a[1]-1,1));KF.t=kIso(new Date(Math.min(new Date(b[0],b[1],0),new Date())));kfDraw()}
+function kfQ(k){const t=new Date();if(k==='m'){KF.f=kIso(new Date(t.getFullYear(),t.getMonth(),1));KF.t=kIso(t)}else if(k==='pm'){KF.f=kIso(new Date(t.getFullYear(),t.getMonth()-1,1));KF.t=kIso(new Date(t.getFullYear(),t.getMonth(),0))}else if(k==='y'){KF.f=kIso(new Date(t.getFullYear(),0,1));KF.t=kIso(t)}else{kfRange();return}kfDraw()}
+function kfDay(dt){const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate();if(!(S.data[y+'-'+m]||{})[d])return null;const Y0=S.y;S.y=y;try{const x=dgY(y,m,d);return {x,b:bdlDay(m,d,x),wd:dt.getDay(),hol:isHol(y,m,d)}}finally{S.y=Y0}}
+function kfCalc(){const n=KF.n,a=kDt(KF.f),b=kDt(KF.t),days=[];for(let dt=new Date(a);dt<=b;dt.setDate(dt.getDate()+1)){const r=kfDay(new Date(dt));if(r)days.push([new Date(dt),r])}
+ const msOf=x=>{const k=CAMS.find(c=>x.mc[c].includes(n));if(k)return {t:'o',g:x.gv[n]||'مهمة خارجية'};const j=CAMS.find(c=>x.mi[c].includes(n));if(j)return {t:'i',g:x.gi[n]||'مهمة داخلية'};return null};
+ const L=days.map(([dt,r])=>({dt,r,ms:msOf(r.x)}));
+ // مبيت = مهمة خارجية متصلة لأكثر من يوم بنفس المكان، أو مسجلة كسلسلة أيام
+ L.forEach((o,i)=>{const p=L[i-1];if(o.ms&&o.ms.t==='o'&&/عودة/.test(o.ms.g)&&p&&p.ms&&p.ms.t==='o'&&o.dt-p.dt<1.5*864e5)o.ms.g=p.ms.g});/* يوم العودة جزء من المهمة */
+ L.forEach((o,i)=>{if(!o.ms||o.ms.t!=='o')return;const p=L[i-1],q=L[i+1],same=z=>z&&z.ms&&(z.ms.t==='o'||z.ms.t==='night')&&z.ms.g===o.ms.g&&Math.abs(z.dt-o.dt)<1.5*864e5;if(o.r.x.mr&&o.r.x.mr[n]||same(p)||same(q))o.ms.t='night'});
+ const grp=(arr,key)=>{const out=[];arr.forEach(o=>{const k=key(o),last=out[out.length-1];if(last&&last.k===k&&(o.dt-last.e)<1.5*864e5){last.e=o.dt;last.n++;last.items.push(o)}else out.push({k,s:o.dt,e:o.dt,n:1,items:[o]})});return out};
+ const R={night:grp(L.filter(o=>o.ms&&o.ms.t==='night'),o=>o.ms.g),out:grp(L.filter(o=>o.ms&&o.ms.t==='o'),o=>o.ms.g),inn:grp(L.filter(o=>o.ms&&o.ms.t==='i'),o=>o.ms.g),off:[],lv:[]};
+ L.forEach(o=>{const v=o.r.b[n];if(v)R.off.push({dt:o.dt,r:v.r,w:v.w||1})});
+ const lvd=L.filter(o=>{const t=o.r.x.lv[n];if(!t)return false;return !(o.r.x.lr[n]&&t!=='s'&&(wkOff(n,o.wd!=null?o.wd:o.dt.getDay())||o.r.hol))}).map(o=>({dt:o.dt,t:o.r.x.lv[n]}));
+ R.lv=grp(lvd,o=>o.t);R.days=days.length;return R}
+function kfRows(){const R=kfCalc(),T=[['البند','الفترة','المكان / التفاصيل','الأيام']],rg=g=>g.s.getTime()===g.e.getTime()?kF(g.s):kF(g.s)+' – '+kF(g.e),offIn=g=>g.items.filter(o=>o.r.b[KF.n]),wdF=o=>WD[o.dt.getDay()]+' '+kF(o.dt);
+ const sec=(t,arr,f)=>{if(!arr.length)return;T.push(['— '+t+' —','','',''].map(String));arr.forEach(f)};
+ sec('مهمات مبيت',R.night,g=>{const k=offIn(g);T.push(['مهمة مبيت',rg(g),g.k+(k.length?'\nمنها '+k.length+(k.length>2&&k.length<11?' أيام':' يوم')+' بدل راحة: '+k.map(wdF).join('، '):''),g.n+' يوم سفر'])});
+ sec('مهمات خارجية',R.out,g=>{const k=offIn(g);T.push(['مهمة خارجية',rg(g),g.k+(k.length?'\nبدل راحة: '+k.map(wdF).join('، '):''),g.n+' يوم سفر'])});
+ sec('مهمات داخلية',R.inn,g=>T.push(['مهمة داخلية',rg(g),g.k,String(g.n)]));
+ sec('العمل في الإجازة الأسبوعية أو الرسمية',R.off,o=>T.push(['بدل راحة مستحق',kF(o.dt),o.r,String(o.w)]));
+ sec('الإجازات',R.lv,g=>T.push(['إجازة '+(LT[g.k]||''),rg(g),'',String(g.n)]));
+ const sum=(a)=>a.reduce((s,g)=>s+g.n,0),lvBy={};R.lv.forEach(g=>lvBy[g.k]=(lvBy[g.k]||0)+g.n);
+ T.push(['— الملخص —','','','']);
+ T.push(['مهمات مبيت',R.night.length+' مهمة','',sum(R.night)+' يوم سفر']);
+ T.push(['مهمات خارجية',R.out.length+' مهمة','',sum(R.out)+' يوم سفر']);T.push(['مهمات داخلية','','',String(sum(R.inn))]);
+ T.push(['بدل راحة مستحق',R.off.length+' يوم عمل','',String(R.off.reduce((s,o)=>s+o.w,0))]);
+ Object.keys(lvBy).forEach(t=>T.push(['إجازة '+(LT[t]||''),'','',String(lvBy[t])]));
+ return T}
+function kfPer(){return kF(kDt(KF.f))+' – '+kF(kDt(KF.t))}
+function kfTitle(){return 'كشف '+shn(KF.n)+' — '+kfPer()}
+function kfTxt(){return [kfTitle()+' — مكتب القاهرة','============',...kfRows().slice(1).map(r=>r[0].startsWith('— ')?'\n'+r[0]:r.filter(Boolean).join('  ·  '))].join('\n')}
+function kfDraw(){const T=kfRows();let h=`<h2>📅 كشف موظف</h2>
+ <div class="r" style="gap:8px"><label style="min-width:4em">الموظف</label><select style="flex:1" onchange="KF.n=this.value;kfDraw()">${S.staff.map(n=>`<option value="${esc(n)}"${n===KF.n?' selected':''}>${esc(shn(n))}</option>`).join('')}</select></div>
+ <div class="r" style="gap:8px;margin-top:6px"><label style="min-width:4em">من</label><input type="date" value="${KF.f}" onchange="KF.f=this.value;kfDraw()" style="flex:1"></div>
+ <div class="r" style="gap:8px;margin-top:6px"><label style="min-width:4em">إلى</label><input type="date" value="${KF.t}" onchange="KF.t=this.value;kfDraw()" style="flex:1"></div>
+ <div class="bar" style="margin-top:6px"><button onclick="kfQ('m')">هذا الشهر</button><button onclick="kfQ('pm')">الشهر الماضي</button><button onclick="kfQ('y')">هذه السنة</button><button onclick="kfQ('all')">الكل</button></div>`;
+ if(KF.f>KF.t)h+=`<p class="bad">تاريخ البداية بعد النهاية</p>`;else{
+ h+=`<div class="bar" style="margin-top:8px"><button class="btn p" onclick="savePdf('kashf.pdf',[[kfTitle(),kfRows()]])">PDF</button><button class="btn" onclick="sumWord([[kfTitle(),kfRows()]],'kashf')">Word</button><button class="btn" onclick="wordCopy([[kfTitle(),kfRows()]],'kfDraw()')">نسخ جدول Word</button><button class="btn" onclick="showTxt('كشف موظف',kfTxt(),'kfDraw()')">نص</button></div>
+ <div class="sc"><table class="bal" style="font-size:13px;width:100%;table-layout:fixed"><colgroup><col style="width:26%"><col style="width:52%"><col style="width:22%"></colgroup>${T.slice(1).map(r=>r[0].startsWith('— ')?`<tr><th colspan="3" style="text-align:right">${esc(r[0].replace(/—/g,'').trim())}</th></tr>`:`<tr><td style="white-space:normal;word-break:break-word">${esc(r[1]||r[0])}</td><td style="white-space:normal;word-break:break-word">${esc(r[2]||(r[1]?r[0]:''))}</td><td style="white-space:normal;word-break:break-word">${esc(r[3])}</td></tr>`).join('')}</table></div>`}
+ h+=`<div class="bar" style="margin-top:10px"><button onclick="closeSh()">إغلاق</button></div>`;$('pn').innerHTML=h;$('sh').classList.add('on')}
+function kfHash(){if(location.hash!=='#kashf')return;if(!S.staff||!S.staff.length){setTimeout(kfHash,600);return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}kfSh()}
 async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('#permit='))return;if(!S.staff||!S.staff.length){setTimeout(permHash,600);return}PHD=1;
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.15.0';
+const APPV='1.16.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}

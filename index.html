@@ -1146,7 +1146,7 @@ async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.14.3';
+const APPV='1.15.0';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}
@@ -1209,8 +1209,23 @@ function oWhy(n,x,d,k,used,soft){if(used.has(n))return 'مختار في كامي
  if(prevSn(mo,d).includes(n))return 'خارج من مبيت';
  const busy=[...CAMS.filter(q=>q!==k),'sm','se','sn',...(soft?[]:OT)].find(q=>x[q].includes(n));if(busy)return (SL.find(s=>s.k===busy)||{l:busy}).l.replace(/ \(.*\)/,'');
  if(!x.rm.includes(n)&&!x.re.includes(n))return 'ليس في روتة اليوم';return ''}
+/* ===== التعلم من التشغيل السابق: أيام بنفس الروتة، ومن أخذ كل خانة فيها ===== */
+const OSN_NEW=new Date(2026,10,1);/* منذ نوفمبر 2026 المبيت يتبع روتة اليوم التالي */
+let OHC={};
+function oDayX(dt){const k=dt.getFullYear()+'-'+(dt.getMonth()+1),z=(S.data[k]||{})[dt.getDate()];return z?dgY(dt.getFullYear(),dt.getMonth()+1,dt.getDate()):null}
+function oSim(a,b){if(!a||!b)return 0;const A=new Set([...a.rm.map(n=>'m'+n),...a.re.map(n=>'e'+n)]),B=new Set([...b.rm.map(n=>'m'+n),...b.re.map(n=>'e'+n)]);if(!A.size||!B.size)return 0;let i=0;A.forEach(v=>{if(B.has(v))i++});return i/(A.size+B.size-i)}
+function oHist(d,k){const key=S.y+'-'+mo+'-'+d+'-'+k;if(OHC[key])return OHC[key];const T=new Date(S.y,mo-1,d),nx=dt=>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1),
+ base=k==='sn'?oDayX(nx(T)):dg(mo,d),H={sc:{},cnt:{},last:{},m:0,rec:new Set()};let best=null;
+ for(const ym in S.data){const[y,m]=ym.split('-').map(Number);for(const dd in S.data[ym]){const dt=new Date(y,m-1,+dd);if(dt>=T)continue;const p=oDayX(dt);if(!p||!(p[k]||[]).length)continue;
+  const r=oSim(k==='sn'?(dt>=OSN_NEW?oDayX(nx(dt)):p):p,base);if(r<0.6)continue;const w=r*r*Math.pow(0.5,(T-dt)/864e5/120);H.m++;
+  if(r>=0.95&&(!best||dt>best.dt))best={dt,ns:p[k]};
+  p[k].forEach(n=>{H.sc[n]=(H.sc[n]||0)+w;H.cnt[n]=(H.cnt[n]||0)+1;if(!H.last[n]||dt>H.last[n])H.last[n]=dt})}}
+ if(best)best.ns.forEach(n=>{H.rec.add(n);H.sc[n]=(H.sc[n]||0)*0.55});/* تدوير: من أخذها آخر مرة بنفس الروتة ينزل */
+ return OHC[key]=H}
+function oRank(L,d,k){const H=oHist(d,k);return L.map((n,i)=>[n,(H.sc[n]||0),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(z=>z[0])}
+function oWhyH(n,d,k){if(!n)return '';const H=oHist(d,k),c=H.cnt[n]||0;if(!c)return H.m?'لم يأخذها في '+H.m+' يومًا مشابهًا':'';const l=H.last[n];return 'أخذها '+c+' مرة في '+H.m+' يومًا مشابهًا، آخرها '+l.getDate()+'/'+(l.getMonth()+1)+(H.rec.has(n)?' (أخذها آخر مرة)':'')}
 function oPick(g,ty,x,d,k,used,morning){const isG=n=>g==='p'?/^مصور/.test(n):/^فني/.test(n);let L;
- if(ty==='n'){L=[...(morning?x.rm:x.re),...(morning?x.re:x.rm)].filter(isG)}
+ if(ty==='n'){L=oRank([...(morning?x.rm:x.re),...(morning?x.re:x.rm)].filter(isG),d,k)}
  else if(MM&&MM.cfg){L=mmQ(g,ty==='night'?'night':ty==='i'?'in':'out').map(p=>S.staff.find(n=>mmN(n)===mmN(p.n))).filter(Boolean)}else L=S.staff.filter(isG);
  return L.find(n=>!oWhy(n,x,d,k,used,ty!=='n'))||L.find(n=>!oWhy(n,x,d,k,used,true))||''}
 function oPlan(d,P){const x=dg(mo,d),used=new Set(),out=[];
@@ -1247,17 +1262,18 @@ function oStWhy(n,k,x,nx,d,used){if(used.has(n))return 'مختار في الأو
  const busy=[...CAMS,...OT].find(q=>x[q].includes(n));if(busy)return (SL.find(s=>s.k===busy)||{l:busy}).l.replace(/ \(.*\)/,'');return ''}
 function oStudio(d,plan,named){const x=dg(mo,d),t=new Date(S.y,mo-1,d+1),nx=dgY(t.getFullYear(),t.getMonth()+1,t.getDate()),used=new Set(plan.flatMap(o=>[o.p,o.t]).filter(Boolean)),st={};
  for(const [k] of [['sn'],['se'],['sm']]){if(named[k]){st[k]=named[k][0];st[k+'N']=1;used.add(st[k]);continue}if(x[k].length){st[k]=x[k][0];st[k+'K']=1;used.add(st[k]);continue}}
- for(const [k] of [['sn'],['se'],['sm']]){if(st[k])continue;const pool=k==='sn'?nx.re:k==='se'?x.re:x.rm,c=pool.filter(n=>!oStWhy(n,k,x,nx,d,used)).sort((a,b)=>oStCount(a)-oStCount(b));st[k]=c[0]||'';if(st[k])used.add(st[k])}
+ for(const [k] of [['sn'],['se'],['sm']]){if(st[k])continue;const all=k==='sn'?[...nx.rm,...nx.re]:k==='se'?[...x.re,...x.rm]:[...x.rm,...x.re],pool=k==='sn'?[...all.filter(n=>/^فني/.test(n)),...all.filter(n=>!/^فني/.test(n))]:all,H=oHist(d,k);
+  const c=pool.filter(n=>!oStWhy(n,k,x,nx,d,used)).map((n,i)=>[n,(H.sc[n]||0)-(k==='sn'&&!/^فني/.test(n)?100:0),oStCount(n),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]||a[3]-b[3]).map(z=>z[0]);st[k]=c[0]||'';if(st[k])used.add(st[k])}
  return st}
 function ordStSet(k,v){ORD.st[k]=v;ORD.st[k+'K']=0;ordDraw()}
 function ordStOpts(k){const x=dg(mo,ORD.d),t=new Date(S.y,mo-1,ORD.d+1),nx=dgY(t.getFullYear(),t.getMonth()+1,t.getDate()),used=new Set([...ORD.plan.flatMap(o=>[o.p,o.t]),...OST.filter(([q])=>q!==k).map(([q])=>ORD.st[q])].filter(Boolean)),cur=ORD.st[k];
  return '<option value="">— بدون —</option>'+S.staff.map(n=>{const w=oStWhy(n,k,x,nx,ORD.d,used);return `<option value="${esc(n)}"${n===cur?' selected':''}>${esc(shn(n))}${w&&n!==cur?' — '+esc(w):''}</option>`}).join('')}
 function ordStHtml(){const dt=new Date(S.y,mo-1,ORD.d+1);return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px"><b>الستوديو</b>
- ${OST.map(([k,l,tm])=>`<div class="r" style="gap:8px;margin-top:6px"><label style="min-width:7.5em;font-size:13px">${l}<br><small style="color:var(--mut)">${tm}${k==='sn'?' ('+WD[dt.getDay()]+')':''}</small></label><select style="flex:1" onchange="ordStSet('${k}',this.value)">${ordStOpts(k)}</select></div>`).join('')}
- <div style="font-size:12px;color:var(--mut);margin-top:6px">${OST.some(([k])=>ORD.st[k+'K'])?'المسجّل في البطاقة يبقى كما هو إلا إذا غيّرته. ':''}الاقتراح من الروتة، والأقل ستوديو هذا الشهر أولًا. المبيت من روتة ${WD[dt.getDay()]}.</div></div>`}
+ ${OST.map(([k,l,tm])=>`<div class="r" style="gap:8px;margin-top:6px"><label style="min-width:7.5em;font-size:13px">${l}<br><small style="color:var(--mut)">${tm}${k==='sn'?' ('+WD[dt.getDay()]+')':''}</small></label><select style="flex:1" onchange="ordStSet('${k}',this.value)">${ordStOpts(k)}</select></div>${ORD.st[k]&&!ORD.st[k+'K']&&!ORD.st[k+'N']&&oWhyH(ORD.st[k],ORD.d,k)?`<div style="font-size:12px;color:var(--mut);margin:2px 0 0 0">${esc(oWhyH(ORD.st[k],ORD.d,k))}</div>`:''}`).join('')}
+ <div style="font-size:12px;color:var(--mut);margin-top:6px">${OST.some(([k])=>ORD.st[k+'K'])?'المسجّل في البطاقة يبقى كما هو إلا إذا غيّرته. ':''}الاقتراح من الأيام السابقة بنفس الروتة: الأكثر أخذًا لكل خانة، مع تدوير من أخذها آخر مرة. المبيت من روتة ${WD[dt.getDay()]}، والفنيون أولًا.</div></div>`}
 function ordSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}const x=dg(mo,d);
  const txt=x.oo||Object.values(x.od||{}).find(v=>/تكليفات/.test(v)&&/كاميرا\s*\d/.test(v))||'';ORD={d,txt,plan:null,P:null};SH={};ordDraw()}
-function ordRead(){const t=$('ordT').value;if(!t.trim()){toast('الصق الأوردر أولاً');return}ORD.txt=t;ORD.P=oParse(t);if(!ORD.P.cams.length){toast('لم أجد «كاميرا 1» أو «كاميرا 2» في النص');return}ORD.plan=oPlan(ORD.d,ORD.P);ORD.st=oStudio(ORD.d,ORD.plan,oStudioNamed(t));ordDraw()}
+function ordRead(){const t=$('ordT').value;if(!t.trim()){toast('الصق الأوردر أولاً');return}OHC={};ORD.txt=t;ORD.P=oParse(t);if(!ORD.P.cams.length){toast('لم أجد «كاميرا 1» أو «كاميرا 2» في النص');return}ORD.plan=oPlan(ORD.d,ORD.P);ORD.st=oStudio(ORD.d,ORD.plan,oStudioNamed(t));ordDraw()}
 function ordSet(i,g,v){const o=ORD.plan[i];o[g]=v;if(g==='t')o.tAuto=false;ordDraw()}
 function ordType(i,c){const o=ORD.plan[i];o.ty=c;if(o.plRaw&&c!=='night'){S.allow.plc=S.allow.plc||{};S.allow.plc[o.pl||o.plRaw]=c;save()}const k=ORD.plan.map(q=>q.p&&q.t);ORD.plan=oPlan(ORD.d,ORD.P).map((q,j)=>j===i?{...q,ty:c,warn:q.warn.filter(w=>!w.startsWith('❓'))}:q);
  const q=ORD.plan[i];if(!q.named.p){const x=dg(mo,ORD.d),used=new Set(ORD.plan.filter((z,j)=>j!==i).flatMap(z=>[z.p,z.t]).filter(Boolean));q.p=oPick('p',c,x,ORD.d,q.k,used,!q.fr||+q.fr.slice(0,2)<12);used.add(q.p);if(!q.named.t){q.t=oPick('t',c,x,ORD.d,q.k,used,!q.fr||+q.fr.slice(0,2)<12);q.tAuto=!!q.t}}ordDraw()}
@@ -1272,7 +1288,7 @@ function ordDraw(){const {d,plan,P}=ORD,dt=new Date(S.y,mo-1,d);let h=`<h2>✨ �
    <div style="font-size:13px;color:var(--mut);margin:2px 0 8px">${esc(o.pl||o.plRaw||'')}${ft}</div>
    ${o.ty?'':`<div class="ch" style="margin-bottom:8px">${['n','i','o','night'].map(c=>`<button onclick="ordType(${i},'${c}')">${OCAT[c]}</button>`).join('')}</div>`}
    ${o.ongo?`<div>📷 ${esc(shn(o.p))}</div>`:`<div class="r" style="gap:8px;margin-bottom:6px"><label style="min-width:4.5em">المصور</label><select style="flex:1" onchange="ordSet(${i},'p',this.value)">${ordOpts(o,'p',i)}</select></div>
-   <div class="r" style="gap:8px"><label style="min-width:4.5em">${o.tAuto?'مساعد':'الفني'}</label><select style="flex:1" onchange="ordSet(${i},'t',this.value)">${ordOpts(o,'t',i)}</select></div>`}
+   <div class="r" style="gap:8px"><label style="min-width:4.5em">${o.tAuto?'مساعد':'الفني'}</label><select style="flex:1" onchange="ordSet(${i},'t',this.value)">${ordOpts(o,'t',i)}</select></div>${o.ty==='n'?[o.p&&!o.named.p?'📷 '+oWhyH(o.p,ORD.d,o.k):'',o.t&&!o.named.t?'🎛 '+oWhyH(o.t,ORD.d,o.k):''].filter(v=>v.length>3).map(v=>`<div style="font-size:12px;color:var(--mut);margin-top:3px">${esc(v)}</div>`).join(''):''}`}
    ${o.warn.length?`<div style="margin-top:8px;font-size:13px;line-height:1.7">${o.warn.map(w=>`<div style="color:${/^🔴/.test(w)?'var(--bad)':'#e08a00'}">${esc(w)}</div>`).join('')}</div>`:''}
    ${o.ev?`<details style="margin-top:6px;font-size:13px"><summary style="color:var(--mut)">الحدث</summary>${esc(o.ev)}</details>`:''}</div>`}).join('');
   h+=ordStHtml();

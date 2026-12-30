@@ -635,12 +635,21 @@ function useN(x,n,ex){let c=0;[...CAMS,'sm','se','sn',...OT].forEach(k=>{if(k!==
 function prevSn(m,d){const t=new Date(S.y,m-1,d-1),p=dgY(t.getFullYear(),t.getMonth()+1,t.getDate());return p.imp?[]:p.sn}
 function dblN(m,d,x){return prevSn(m,d).filter(n=>[...CAMS,'sm','se',...OT].some(k=>x[k].includes(n))||CAMS.some(k=>x.mc[k].includes(n)||x.mi[k].includes(n)))}
 let OS=null;
-function otSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}OS={d,x:JSON.parse(JSON.stringify(dg(mo,d))),k:OT[0]};OS.x.ot=OS.x.ot||{};osDraw()}
+function otSh(d){if(isLk(d)){toast('اليوم مقفل — افتحه أولاً');return}OS={d,x:JSON.parse(JSON.stringify(dg(mo,d))),k:OT[0],rc:{},cl:{}};OS.x.ot=OS.x.ot||{};osDraw()}
 function osDraw(){const x=OS.x,L=k=>SL.find(s=>s.k===k).l,base=[...new Set([...x.rm,...x.re])],pool=base.length?base:S.staff;
- const rows=S.staff.map((n,i)=>{const has=OT.some(k=>x[k].includes(n));if(!pool.includes(n)&&!has)return '';if(x.lv[n]&&!has)return '';const u=useN(x,n);
-  return `<div class="dl"><b class="${u?'nm u'+Math.min(2,u):''}" style="background:none;border:0;padding:0;margin:0 0 6px;font-size:16px">${esc(n)}</b><div class="ch" style="margin:0">${OT.map(k=>`<button class="${x[k].includes(n)?'s':''}" onclick="osT(${i},'${k}')">${L(k)}</button>`).join('')}</div>${x.ox.includes(n)?`<input placeholder="اكتب المهمة، مثال: تسجيل صوت — مدينة الإنتاج الإعلامي" style="margin-top:8px;width:100%" value="${esc((x.otx||{})[n]||'')}" oninput="OS.x.otx={...(OS.x.otx||{}),[S.staff[${i}]]:this.value}">`:''}</div>`}).join('');
- $('pn').innerHTML=`<h2>مهام أخرى — يوم ${OS.d}</h2><p style="margin:0 0 10px;color:var(--mut);font-size:13px">اختر لكل موظف خياراً أو أكثر</p><div class="dl"><b>توقيت بداية المهمة (اختياري)</b>${OT.map(k=>`<div class="r" style="padding:3px 0;border:0"><label style="width:auto;flex:1">${L(k)}</label><input type="time" style="width:auto" value="${x.ot[k]||''}" onchange="OS.x.ot['${k}']=this.value"></div>`).join('')}</div>${rows}<div class="bar"><button class="btn p" onclick="osOk()">حفظ</button><button onclick="closeSh()">إلغاء</button></div>`;$('sh').classList.add('on')}
-function osT(i,k){const n=S.staff[i],x=OS.x;x[k]=x[k].includes(n)?x[k].filter(v=>v!==n):[...x[k],n];osDraw()}
+ const row=(n,i,why)=>{const u=useN(x,n);
+  return `<div class="dl"><b class="${u?'nm u'+Math.min(2,u):''}" style="background:none;border:0;padding:0;margin:0 0 6px;font-size:16px">${esc(n)}</b>${why?`<div style="font-size:12px;color:var(--mut);margin:-2px 0 6px">${esc(why)}</div>`:''}<div class="ch" style="margin:0">${OT.map(k=>`<button class="${x[k].includes(n)?'s':''}" onclick="osT(${i},'${k}')">${L(k)}</button>`).join('')}</div>${x.ox.includes(n)?`<input placeholder="اكتب المهمة، مثال: تسجيل صوت — مدينة الإنتاج الإعلامي" style="margin-top:8px;width:100%" value="${esc((x.otx||{})[n]||'')}" oninput="OS.x.otx={...(OS.x.otx||{}),[S.staff[${i}]]:this.value}">`:''}</div>`};
+ const inR=n=>(pool.includes(n)&&!x.lv[n])||OS.rc[n]||OS.cl[n]||x.rc[n]||x.cl.includes(n);
+ const rows=S.staff.map((n,i)=>inR(n)?row(n,i,OS.rc[n]||x.rc[n]?'⚡ استدعاء من الإجازة — يُحسب له يوم بدل راحة':OS.cl[n]||x.cl.includes(n)?'⚡ استدعاء من الإجازة الأسبوعية — يُحسب له يوم بدل راحة':''):'').join('');
+ const off=S.staff.map((n,i)=>inR(n)?'':row(n,i,x.lv[n]?'في إجازة '+(LT[x.lv[n]]||'')+' — اختيار مهمة يستدعيه':oOnMs(n,x,hk(S.y,mo,OS.d))?'في مهمة':'في إجازته الأسبوعية — اختيار مهمة يستدعيه')).join('');
+ const rowsAll=rows+(off?`<div style="margin:12px 0 6px;font-weight:700;color:var(--mut)">استدعاء من الإجازة</div>`+off:'');
+ $('pn').innerHTML=`<h2>مهام أخرى — يوم ${OS.d}</h2><p style="margin:0 0 10px;color:var(--mut);font-size:13px">اختر لكل موظف خياراً أو أكثر</p><div class="dl"><b>توقيت بداية المهمة (اختياري)</b>${OT.map(k=>`<div class="r" style="padding:3px 0;border:0"><label style="width:auto;flex:1">${L(k)}</label><input type="time" style="width:auto" value="${x.ot[k]||''}" onchange="OS.x.ot['${k}']=this.value"></div>`).join('')}</div>${rowsAll}<div class="bar"><button class="btn p" onclick="osOk()">حفظ</button><button onclick="closeSh()">إلغاء</button></div>`;$('sh').classList.add('on')}
+function osT(i,k){const n=S.staff[i],x=OS.x,add=!x[k].includes(n);x[k]=add?[...x[k],n]:x[k].filter(v=>v!==n);
+ if(add){if(x.lv[n]){OS.rc[n]={t:x.lv[n],r:x.lr[n]};x.rc={...(x.rc||{}),[n]:x.lv[n]};delete x.lv[n];if(x.lr[n]){x.lr={...x.lr};delete x.lr[n]}toast('استدعاء من الإجازة — يُحسب له يوم بدل راحة')}
+  else if(!x.rm.includes(n)&&!x.re.includes(n)&&!x.cl.includes(n)&&!x.rc[n]){OS.cl[n]=1;x.cl=[...x.cl,n];toast('استدعاء من الإجازة الأسبوعية — يُحسب له يوم بدل راحة')}}
+ else if(!useN(x,n)){if(OS.rc[n]){x.lv={...x.lv,[n]:OS.rc[n].t};if(OS.rc[n].r)x.lr={...x.lr,[n]:OS.rc[n].r};x.rc={...x.rc};delete x.rc[n];delete OS.rc[n]}
+  if(OS.cl[n]){x.cl=x.cl.filter(v=>v!==n);delete OS.cl[n]}}
+ osDraw()}
 function osOk(){{const o=OS.x.otx||{},k={};OS.x.ox.forEach(n=>{const v=(o[n]||'').trim();if(v)k[n]=v});if(Object.keys(k).length)OS.x.otx=k;else delete OS.x.otx}ds(mo,OS.d,OS.x);closeSh();OS=null;refresh()}
 let AK=[];
 function ask(msg,bt){AK=bt;$('pn').innerHTML=`<h2>تأكيد</h2><p style="margin:0 0 14px">${esc(msg)}</p><div class="bar">${bt.map((b,i)=>`<button class="btn ${i===0?'p':''}" onclick="askGo(${i})">${esc(b[0])}</button>`).join('')}</div>`;$('sh').classList.add('on')}
@@ -1218,7 +1227,7 @@ async function permHash(){if(PHD)return;const h=location.hash;if(!h.startsWith('
  let o;try{o=JSON.parse(decodeURIComponent(h.slice(8)))}catch(e){return}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!eOK()){toast('طلب التصريح للمالك والمحررين فقط');return}await siLoad();PS={sel:(o.n||[]).filter(n=>S.staff.includes(n)),place:o.pl||'',date:o.d||PS?.date||'',why:o.w||''};if(!PS.date){const t=new Date();PS.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}permDraw()}
 
-const APPV='1.17.3';
+const APPV='1.17.4';
 function bkJson(){return JSON.stringify({app:'yawmiyat',v:1,at:new Date().toISOString(),S})}
 function bkView(){showTxt('نسخة احتياطية (انسخها واحفظها)',bkJson(),'setSh()')}
 function rsView(){$('pn').innerHTML=`<h2>استعادة نسخة احتياطية</h2><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">الصق النص الذي نسخته من «نسخة احتياطية». سيستبدل البيانات الحالية.</p><textarea id="rsT" style="width:100%;height:220px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:10px" placeholder="الصق هنا"></textarea><div class="bar"><button class="btn p" onclick="rsGo()">استعادة</button><button onclick="setSh()">رجوع</button></div>`;$('sh').classList.add('on')}
